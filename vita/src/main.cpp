@@ -309,6 +309,15 @@ int main(int argc, char* argv[]) {
 
     accumulator += dt;
     int steps = 0;
+
+    // O frame (cena GXM) precisa estar aberto ANTES dos passos de simulação: `__vitaStep` pode
+    // criar superfícies offscreen (ex.: `loadLevel` → parallax da próxima fase), e o `glClear` de
+    // uma FBO nova fora de cena derruba o vitaGL (data abort em `update_scissor_test` →
+    // `vglSetUniformData` com buffer de uniforms nulo). No boot isso não aparece porque o
+    // `vglInitExtended` deixa uma cena aberta até o primeiro `vglSwapBuffers`.
+    gfx_reset_frame_stats();
+    gfx_begin_frame();
+
     const SceUInt64 stepStartUs = sceKernelGetProcessTimeWide();
     while (accumulator >= kFixedStepSec && steps < kMaxSteps) {
       if (!loggedFirstFrame) vita_boot_log("first_step_begin");
@@ -326,8 +335,7 @@ int main(int argc, char* argv[]) {
 
     if (!js_host_has_error()) {
       if (!loggedFirstFrame) vita_boot_log("first_render_begin");
-      gfx_reset_frame_stats();
-      gfx_begin_frame();
+      // `gfx_begin_frame()` já foi chamado antes dos passos (ver comentário acima).
       const SceUInt64 renderStartUs = sceKernelGetProcessTimeWide();
       js_host_render();
       const uint64_t renderTotalUs = static_cast<uint64_t>(sceKernelGetProcessTimeWide() - renderStartUs);

@@ -1,5 +1,5 @@
 /**
- * Carregamento das páginas PNG do atlas de sprites e gerenciamento de FBOs offscreen.
+ * Carregamento das páginas PNG do atlas de sprites e superfícies offscreen (texturas + pool de FBOs).
  * Implementa `vita/src/gfx_atlas.h` para o backend PS Vita (vitaGL + stb_image).
  */
 
@@ -10,6 +10,7 @@
 #include <vitaGL.h>
 
 #include <cctype>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -36,16 +37,99 @@ struct AtlasPage {
   int h = 0;
 };
 
+// Superfície offscreen = só a textura de cor. A FBO é emprestada do pool abaixo no momento em que
+// alguém desenha nela (`gfx_surface_bind`).
 struct OffscreenSurface {
-  GLuint fbo = 0;
-  GLuint rbo = 0;
   GLuint tex = 0;
   int w = 0;
   int h = 0;
 };
 
+// Pool de FBOs reaproveitadas. Cada FBO do vitaGL ganha um `SceGxmRenderTarget` próprio, e o driver
+// GXM só aguenta ~47 deles (`MAX_RENDER_TARGETS_NUM` no vitaGL). Com uma FBO fixa por superfície, a
+// Fase 2 passava de 60 e o `sceGxmBeginScene` falhava (data abort em `update_scissor_test` →
+// `vglSetUniformData` com buffer de uniforms nulo). Aqui as FBOs são poucas e trocam de textura:
+// mesmo tamanho → o vitaGL mantém o render target; tamanho diferente → ele recria o render target e
+// o depth/stencil (com descarte adiado pelo garbage collector), então reaproveitar a menos usada é seguro.
+struct PooledFbo {
+  GLuint fbo = 0;
+  GLuint rbo = 0;
+  int w = 0;
+  int h = 0;
+  GLuint attachedTex = 0;
+  uint32_t lastUse = 0;
+};
+
+// Teto bem abaixo dos ~47 render targets do GXM (o boot já rodava com 21 FBOs fixas). Nenhuma fase
+// desenha em mais de 9 tamanhos distintos por frame; a Fase 3 desenha em ~28 superfícies por frame.
+constexpr size_t kMaxPooledFbos = 24;
+
 std::vector<AtlasPage> g_pages;
 std::vector<OffscreenSurface> g_surfaces;
+std::vector<PooledFbo> g_fboPool;
+uint32_t g_fboUseClock = 0;
+
+/** Devolve uma FBO do pool já ligada (`glBindFramebuffer`) e com `tex` anexada como cor. */
+PooledFbo* acquirePooledFbo(GLuint tex, int w, int h) {
+  ++g_fboUseClock;
+
+  PooledFbo* pick = nullptr;
+  // 1) FBO que já está com esta textura
+  for (PooledFbo& p : g_fboPool) {
+    if (p.attachedTex == tex) {
+      pick = &p;
+      break;
+    }
+  }
+  // 2) cria outra enquanto houver vaga (cada superfície usada com frequência fica com a sua FBO)
+  if (!pick && g_fboPool.size() < kMaxPooledFbos) {
+    PooledFbo p;
+    glGenFramebuffers(1, &p.fbo);
+    glGenRenderbuffers(1, &p.rbo);
+    if (p.fbo != 0 && p.rbo != 0) {
+      glBindFramebuffer(GL_FRAMEBUFFER, p.fbo);
+      glBindRenderbuffer(GL_RENDERBUFFER, p.rbo);
+      // No vitaGL o renderbuffer só marca "quer stencil"; o depth/stencil real é da FBO (NanoVG precisa dele)
+      glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, w, h);
+      glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, 0);
+      glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_STENCIL_ATTACHMENT, GL_RENDERBUFFER, p.rbo);
+      glBindRenderbuffer(GL_RENDERBUFFER, 0);
+      p.w = w;
+      p.h = h;
+      p.attachedTex = tex;
+      p.lastUse = g_fboUseClock;
+      g_fboPool.push_back(p);
+      return &g_fboPool.back();
+    }
+    if (p.rbo != 0) glDeleteRenderbuffers(1, &p.rbo);
+    if (p.fbo != 0) glDeleteFramebuffers(1, &p.fbo);
+  }
+  // 3) pool cheio: reaproveita a menos usada do mesmo tamanho (mantém o render target);
+  // 4) senão, a menos usada de qualquer tamanho (o vitaGL recria render target e depth/stencil)
+  if (!pick) {
+    for (PooledFbo& p : g_fboPool) {
+      if (p.w == w && p.h == h && (!pick || p.lastUse < pick->lastUse)) pick = &p;
+    }
+  }
+  if (!pick) {
+    for (PooledFbo& p : g_fboPool) {
+      if (!pick || p.lastUse < pick->lastUse) pick = &p;
+    }
+  }
+  if (!pick) return nullptr;
+
+  // A FBO precisa estar ligada ANTES de trocar o anexo: assim o vitaGL marca `dirty_framebuffer` e
+  // força o reset de cena mesmo se esta FBO for a da cena atual.
+  glBindFramebuffer(GL_FRAMEBUFFER, pick->fbo);
+  if (pick->attachedTex != tex) {
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, 0);
+    pick->attachedTex = tex;
+    pick->w = w;
+    pick->h = h;
+  }
+  pick->lastUse = g_fboUseClock;
+  return pick;
+}
 
 bool readWholeFile(const char* path, std::string* out) {
   if (!path || !out) return false;
@@ -363,45 +447,9 @@ int gfx_surface_create(int w, int h) {
   glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
   glBindTexture(GL_TEXTURE_2D, 0);
 
-  GLuint fbo = 0;
-  GLuint rbo = 0;
-  glGenFramebuffers(1, &fbo);
-  glGenRenderbuffers(1, &rbo);
-  glBindFramebuffer(GL_FRAMEBUFFER, fbo);
-  glBindRenderbuffer(GL_RENDERBUFFER, rbo);
-
-  // Tenta stencil puro; se o driver exigir depth combinado, usa DEPTH24_STENCIL8 (como NanoVG)
-  glRenderbufferStorage(GL_RENDERBUFFER, GL_STENCIL_INDEX8, w, h);
-  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, 0);
-  glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_STENCIL_ATTACHMENT, GL_RENDERBUFFER, rbo);
-
-  if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
-    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, w, h);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, 0);
-    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_STENCIL_ATTACHMENT, GL_RENDERBUFFER, rbo);
-    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
-      glBindRenderbuffer(GL_RENDERBUFFER, 0);
-      glBindFramebuffer(GL_FRAMEBUFFER, 0);
-      glDeleteRenderbuffers(1, &rbo);
-      glDeleteFramebuffers(1, &fbo);
-      glDeleteTextures(1, &tex);
-      return -1;
-    }
-  }
-
-  // Inicializa o FBO transparente (Canvas 2D começa zerado) e com stencil limpo
-  glDisable(GL_SCISSOR_TEST);
-  glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-  glStencilMask(0xffu);
-  glViewport(0, 0, w, h);
-  glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
-  glClearStencil(0);
-  glClear(GL_COLOR_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
-
-  glBindRenderbuffer(GL_RENDERBUFFER, 0);
-  glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
-  g_surfaces.push_back(OffscreenSurface{fbo, rbo, tex, w, h});
+  // Sem FBO e sem glClear aqui: o vitaGL zera a textura criada com `nullptr` (Canvas 2D começa
+  // transparente), e a FBO só é emprestada do pool quando alguém desenha nesta superfície.
+  g_surfaces.push_back(OffscreenSurface{tex, w, h});
   return (int)g_surfaces.size();
 }
 
@@ -413,7 +461,7 @@ bool gfx_surface_bind(int id) {
   }
   if (id < 1 || id > (int)g_surfaces.size()) return false;
   const OffscreenSurface& s = g_surfaces[(size_t)(id - 1)];
-  glBindFramebuffer(GL_FRAMEBUFFER, s.fbo);
+  if (!acquirePooledFbo(s.tex, s.w, s.h)) return false;
   glViewport(0, 0, s.w, s.h);
   return true;
 }
@@ -437,9 +485,13 @@ int gfx_surface_h(int id) {
 
 /** Libera páginas do atlas e FBOs offscreen durante `gfx_shutdown()`. */
 void gfx_atlas_shutdown() {
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  for (PooledFbo& p : g_fboPool) {
+    if (p.fbo != 0) glDeleteFramebuffers(1, &p.fbo);
+    if (p.rbo != 0) glDeleteRenderbuffers(1, &p.rbo);
+  }
+  g_fboPool.clear();
   for (size_t i = 0; i < g_surfaces.size(); ++i) {
-    if (g_surfaces[i].fbo != 0) glDeleteFramebuffers(1, &g_surfaces[i].fbo);
-    if (g_surfaces[i].rbo != 0) glDeleteRenderbuffers(1, &g_surfaces[i].rbo);
     if (g_surfaces[i].tex != 0) glDeleteTextures(1, &g_surfaces[i].tex);
   }
   g_surfaces.clear();
