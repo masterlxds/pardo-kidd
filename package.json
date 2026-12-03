@@ -8,9 +8,16 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "check:art": "node scripts/check-art.mjs"
+    "check:art": "node scripts/check-art.mjs",
+    "bake:vita": "node scripts/bake-vita-assets.mjs",
+    "check:vita": "node scripts/check-vita-assets.mjs",
+    "build:vita": "vite build --config vite.vita.config.ts",
+    "livearea:vita": "node scripts/make-vita-livearea.mjs",
+    "deps:vita": "sh vita/fetch-deps.sh",
+    "vpk:docker": "sh vita/docker-build.sh"
   },
   "devDependencies": {
+    "playwright-core": "^1.65.2",
     "typescript": "^7.0.2",
     "vite": "^8.3.8"
   }

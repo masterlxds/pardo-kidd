@@ -1,5 +1,6 @@
 import type { Background } from '../core/types';
 import { VIEW_W, VIEW_H } from '../core/constants';
+import { createOffscreenCanvas } from './offscreen';
 
 /*
  * Parallax da Fase 3 — Bahia World (subaquática). Tudo pré-renderizado em canvas offscreen;
@@ -52,9 +53,7 @@ function noise1(r: Rnd, n: number, amp: number): (x: number) => number {
 }
 
 function mk(w: number, h: number): Ctx {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
+  const c = createOffscreenCanvas(w, h);
   const x = c.getContext('2d');
   if (!x) throw new Error('Canvas 2D indisponível para o cenário');
   return x;

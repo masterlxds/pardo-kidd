@@ -130,6 +130,10 @@ export interface GameOptions {
   startLevel?: number;
   /** inicia diretamente na Fase Bônus após o título (ex.: ?fase=bonus ou ?bonus=1) */
   startBonus?: boolean;
+  /** atlas injetado (ex.: `atlasShim` no port PS Vita; padrão: `createAtlas()`) */
+  atlas?: SpriteAtlas;
+  /** backend de áudio injetado (ex.: `audioShim` no port PS Vita; padrão: `createAudio()`) */
+  audio?: AudioApi;
 }
 
 export class GameWorld implements World {
@@ -184,8 +188,8 @@ export class GameWorld implements World {
     private readonly input: Input,
     opts: GameOptions = {},
   ) {
-    this.sprites = createAtlas();
-    this.audio = createAudio();
+    this.sprites = opts.atlas ?? createAtlas();
+    this.audio = opts.audio ?? createAudio();
     this.startLevel = clampLevel(opts.startLevel ?? 0);
     this.startBonusMode = Boolean(opts.startBonus);
     this.level = makeLevel(this.startLevel);
@@ -628,10 +632,12 @@ export class GameWorld implements World {
     const st = this.state;
     st.muted = !st.muted;
     this.audio.setMuted(st.muted);
-    const btn = document.getElementById('btn-mute');
-    if (btn) {
-      btn.classList.toggle('muted', st.muted);
-      btn.setAttribute('aria-pressed', String(st.muted));
+    if (typeof document !== 'undefined') {
+      const btn = document.getElementById('btn-mute');
+      if (btn) {
+        btn.classList.toggle('muted', st.muted);
+        btn.setAttribute('aria-pressed', String(st.muted));
+      }
     }
   }
 

@@ -2,6 +2,7 @@ import type { Background } from '../core/types';
 import { RENDER_SCALE, VIEW_H, VIEW_W } from '../core/constants';
 import { UBER } from '../game/uberRules';
 import { LEVEL5_RAMP_COLS, LEVEL5_ROWS } from '../game/level5';
+import { createOffscreenCanvas } from './offscreen';
 
 /*
  * Parallax da Fase 5 — "Marginal de São Paulo (De Uber até o Galpão)", versão 2.
@@ -86,9 +87,7 @@ function smooth(t: number): number {
 
 /** Canvas offscreen em escala S, desenhado em unidades lógicas. */
 function mk(w: number, h: number): { cv: Cv; c: Ctx } {
-  const cv = document.createElement('canvas');
-  cv.width = Math.round(w * S);
-  cv.height = Math.round(h * S);
+  const cv = createOffscreenCanvas(Math.round(w * S), Math.round(h * S));
   const c = cv.getContext('2d');
   if (!c) throw new Error('Canvas 2D indisponível para o cenário da Marginal de São Paulo');
   c.imageSmoothingEnabled = false;
@@ -163,9 +162,7 @@ type Stop = readonly [number, string];
 
 /** Céu em degradê com dithering Bayer (pixel lógico) + decoração opcional por pixel. */
 function buildSky(stops: readonly Stop[], deco?: (put: (x: number, y: number, rgb: string) => void, rnd: Rnd) => void, seed = 1): Cv {
-  const cv = document.createElement('canvas');
-  cv.width = VIEW_W * S;
-  cv.height = VIEW_H * S;
+  const cv = createOffscreenCanvas(VIEW_W * S, VIEW_H * S);
   const ctx = cv.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D indisponível para o céu da Marginal');
   const img = ctx.createImageData(cv.width, cv.height);
@@ -899,9 +896,7 @@ export function createUberBackground(): Background {
   const half = BAR_PX / 2;
 
   // Buffer do trecho que está entrando durante o crossfade
-  const buf = document.createElement('canvas');
-  buf.width = VIEW_W * S;
-  buf.height = VIEW_H * S;
+  const buf = createOffscreenCanvas(VIEW_W * S, VIEW_H * S);
   const bctx = buf.getContext('2d');
   if (!bctx) throw new Error('Canvas 2D indisponível para o cenário da Marginal de São Paulo');
   bctx.imageSmoothingEnabled = false;

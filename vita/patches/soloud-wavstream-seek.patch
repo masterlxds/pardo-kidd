@@ -1,0 +1,32 @@
+diff --git a/src/audiosource/wav/soloud_wavstream.cpp b/src/audiosource/wav/soloud_wavstream.cpp
+index 3ced545..a86861d 100644
+--- a/src/audiosource/wav/soloud_wavstream.cpp
++++ b/src/audiosource/wav/soloud_wavstream.cpp
+@@ -341,7 +341,7 @@ namespace SoLoud
+ 
+ 	result WavStreamInstance::seek(double aSeconds, float* mScratch, unsigned int mScratchSize)
+ 	{
+-		if (mCodec.mOgg)
++		if (mParent->mFiletype == WAVSTREAM_OGG && mCodec.mOgg)
+ 		{
+ 			int pos = (int)floor(mBaseSamplerate * aSeconds);
+ 			stb_vorbis_seek(mCodec.mOgg, pos);
+@@ -353,6 +353,18 @@ namespace SoLoud
+ 			mStreamPosition = newPosition;
+ 			return 0;
+ 		}
++		else if (mParent->mFiletype == WAVSTREAM_WAV && mCodec.mWav)
++		{
++			if (aSeconds < 0.0)
++				aSeconds = 0.0;
++			drwav_uint64 pos = (drwav_uint64)floor(mBaseSamplerate * aSeconds);
++			if (mParent->mSampleCount > 0 && pos >= mParent->mSampleCount)
++				pos = mParent->mSampleCount - 1;
++			drwav_seek_to_pcm_frame(mCodec.mWav, pos);
++			mOffset = (unsigned int)pos;
++			mStreamPosition = (double)mOffset / (double)mBaseSamplerate;
++			return 0;
++		}
+ 		else {
+ 			return AudioSourceInstance::seek(aSeconds, mScratch, mScratchSize);
+ 		}

@@ -1,6 +1,7 @@
 import type { Background } from '../core/types';
 import { VIEW_W, VIEW_H } from '../core/constants';
 import { PALETTE } from './palette';
+import { createOffscreenCanvas } from './offscreen';
 
 /*
  * Cenário parallax do sertão de Quixadá.
@@ -105,9 +106,7 @@ function massTop(m: Mass, x: number, period: number): number | null {
 // ─── desenho em pixels (sempre fillRect inteiro) ─────────────────────────────
 
 function createLayer(w: number, h: number): Layer {
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  const canvas = createOffscreenCanvas(w, h);
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D indisponível para o cenário');
   return { canvas, ctx };

@@ -10,3 +10,10 @@ lore.md
 level 3/
 level-4-refs/
 level-6-refs/
+.DS_Store
+
+# PS Vita homebrew build
+vita/third_party/
+vita/build/
+vita/assets/
+*.vpk

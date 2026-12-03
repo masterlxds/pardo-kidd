@@ -1,5 +1,6 @@
 import type { Background } from '../core/types';
 import { VIEW_H, VIEW_W } from '../core/constants';
+import { createOffscreenCanvas } from './offscreen';
 
 /*
  * Parallax da Fase 4 — "Favela do Rio (Do Morro ao Tribunal)".
@@ -165,9 +166,7 @@ class Surf {
     }
   }
   canvas(): Cv {
-    const cv = document.createElement('canvas');
-    cv.width = this.w;
-    cv.height = this.h;
+    const cv = createOffscreenCanvas(this.w, this.h);
     const ctx = cv.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D indisponível para o cenário do Rio');
     const img = ctx.createImageData(this.w, this.h);

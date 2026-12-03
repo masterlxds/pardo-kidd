@@ -1,6 +1,7 @@
 import type { Background } from '../core/types';
 import { VIEW_H, VIEW_W } from '../core/constants';
 import { LEVEL6_INDOOR_FROM_COL } from '../game/level6';
+import { createOffscreenCanvas } from './offscreen';
 
 /*
  * Parallax da Fase 6 — "Transportadora de São Paulo" (madrugada virando amanhecer).
@@ -80,9 +81,7 @@ const snap = (v: number): number => Math.round(v * S) / S;
 
 /** Canvas offscreen em escala S; `margin` é o deslocamento vertical lógico aplicado ao desenho. */
 function mk(w: number, h: number, margin: number): { cv: Cv; c: Ctx } {
-  const cv = document.createElement('canvas');
-  cv.width = Math.round(w * S);
-  cv.height = Math.round(h * S);
+  const cv = createOffscreenCanvas(Math.round(w * S), Math.round(h * S));
   const c = cv.getContext('2d');
   if (!c) throw new Error('Canvas 2D indisponível para o cenário de São Paulo');
   c.scale(S, S);
@@ -150,9 +149,7 @@ function rgbOf(h: string): [number, number, number] {
 }
 
 function buildSky(): Cv {
-  const cv = document.createElement('canvas');
-  cv.width = VIEW_W * S;
-  cv.height = VIEW_H * S;
+  const cv = createOffscreenCanvas(VIEW_W * S, VIEW_H * S);
   const ctx = cv.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D indisponível para o cenário de São Paulo');
   const img = ctx.createImageData(cv.width, cv.height);

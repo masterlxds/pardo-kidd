@@ -1,4 +1,5 @@
 import type { TextOpts } from '../core/types';
+import { createOffscreenCanvas } from './offscreen';
 
 /**
  * Fonte bitmap procedural 5x7 (avanço 6px, linha 8px).
@@ -91,9 +92,7 @@ const atlasCache = new Map<string, HTMLCanvasElement>();
 function atlasFor(color: string): HTMLCanvasElement {
   let cv = atlasCache.get(color);
   if (cv) return cv;
-  cv = document.createElement('canvas');
-  cv.width = CHARS.length * ADV;
-  cv.height = CELL_H;
+  cv = createOffscreenCanvas(CHARS.length * ADV, CELL_H);
   const c = cv.getContext('2d');
   if (c) {
     c.fillStyle = color;

@@ -6,6 +6,7 @@ import {
   SPACE_STOP_CAM_X,
   scrollSpeedAt,
 } from '../game/spaceRules';
+import { createOffscreenCanvas } from './offscreen';
 
 /*
  * Parallax da Fase 7 — "Espaço Sideral (Órbita de Quixadá)".
@@ -134,9 +135,7 @@ function pack(rgb: readonly [number, number, number], a = 255): number {
 }
 
 function mk(w: number, h: number, scale = S): { cv: Cv; c: Ctx } {
-  const cv = document.createElement('canvas');
-  cv.width = Math.round(w * scale);
-  cv.height = Math.round(h * scale);
+  const cv = createOffscreenCanvas(Math.round(w * scale), Math.round(h * scale));
   const c = cv.getContext('2d');
   if (!c) throw new Error('Canvas 2D indisponível para o cenário espacial');
   c.imageSmoothingEnabled = false;
@@ -145,9 +144,7 @@ function mk(w: number, h: number, scale = S): { cv: Cv; c: Ctx } {
 }
 
 function mkPixelCanvas(w: number, h: number): { cv: Cv; c: Ctx; img: ImageData; px: Uint32Array } {
-  const cv = document.createElement('canvas');
-  cv.width = w;
-  cv.height = h;
+  const cv = createOffscreenCanvas(w, h);
   const c = cv.getContext('2d');
   if (!c) throw new Error('Canvas 2D indisponível para textura pixel-art espacial');
   const img = c.createImageData(w, h);
