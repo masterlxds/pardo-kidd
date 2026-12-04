@@ -17,3 +17,6 @@ vita/third_party/
 vita/build/
 vita/assets/
 *.vpk
+
+# Módulo proprietário da Sony (compilador de shaders do vitaGL): nunca versionar
+*.suprx

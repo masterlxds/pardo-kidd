@@ -434,6 +434,14 @@ int gfx_atlas_page_count() {
 int gfx_surface_create(int w, int h) {
   if (w <= 0 || h <= 0) return -1;
 
+  // Dimensões sempre pares: o `glViewport` do vitaGL calcula a escala com `width >> 1` e
+  // `height >> 1`, então numa FBO de altura ímpar (ex.: atlas da fonte, 9 px) o viewport encolhe
+  // 1 px e a rasterização comprime 9 linhas em 8 — a linha do meio some (E vira C, A perde a
+  // barra). A linha/coluna extra fica transparente e nunca é amostrada: o JS continua usando o
+  // tamanho lógico e as UVs de `OP_DRAW_SURFACE` usam o tamanho real da textura.
+  w = (w + 1) & ~1;
+  h = (h + 1) & ~1;
+
   GLuint tex = 0;
   glGenTextures(1, &tex);
   if (tex == 0) return -1;

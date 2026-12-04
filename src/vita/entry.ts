@@ -59,8 +59,10 @@ const audio = createVitaAudio();
 const input = createVitaInput();
 const game = createGame(ctx, input, { atlas, audio });
 
-// Descarrega eventuais comandos de inicialização (ex.: FBOs de parallax e fonte)
-flush();
+// NÃO descarregar aqui os comandos de inicialização (pintura das FBOs de parallax da Fase 1): este
+// código roda dentro de `js_host_load`, antes de qualquer `gfx_begin_frame()`, e as FBOs pintadas
+// nesse ponto saíam vazias (cenário preto). Eles ficam no buffer e seguem no 1º `__vitaRender`,
+// já dentro de um frame aberto pelo loop nativo.
 
 // ── Registro dos hooks globais chamados pelo host C++ ─────────────────────────
 

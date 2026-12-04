@@ -313,8 +313,8 @@ int main(int argc, char* argv[]) {
     // O frame (cena GXM) precisa estar aberto ANTES dos passos de simulação: `__vitaStep` pode
     // criar superfícies offscreen (ex.: `loadLevel` → parallax da próxima fase), e o `glClear` de
     // uma FBO nova fora de cena derruba o vitaGL (data abort em `update_scissor_test` →
-    // `vglSetUniformData` com buffer de uniforms nulo). No boot isso não aparece porque o
-    // `vglInitExtended` deixa uma cena aberta até o primeiro `vglSwapBuffers`.
+    // `vglSetUniformData` com buffer de uniforms nulo). A cena que o `vglInitExtended` deixa aberta
+    // já foi fechada pelo frame de aquecimento do `gfx_init()`.
     gfx_reset_frame_stats();
     gfx_begin_frame();
 

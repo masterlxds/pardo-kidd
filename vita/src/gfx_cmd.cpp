@@ -1015,6 +1015,24 @@ bool gfx_init() {
   g_currentSurface = GFX_MAIN_SURFACE_ID;
   g_nvgActive = false;
   g_initialized = true;
+
+  // Frame de aquecimento: o `vglInitExtended` deixa uma cena da tela aberta, e tudo que for desenhado
+  // em FBO nesse 1º frame ANTES do primeiro desenho real na tela se perde (o glClear não conta). Era
+  // o que apagava o cenário da Fase 1: as camadas de parallax são pintadas uma única vez, no início
+  // do 1º render, e saíam vazias. Fechar esse frame aqui (um quad invisível na tela + swap) faz o
+  // 1º frame do jogo já ser um frame normal.
+  gfx_begin_frame();
+  pushQuad(0.0f, 0.0f, 1.0f, 1.0f,
+           0.0f, 0.0f, 1.0f, 1.0f,
+           identityMatrix(),
+           0, 0, 0, 0,
+           g_whiteTex,
+           false,
+           GFX_COMP_SOURCE_OVER,
+           false,
+           ensureSurfaceState(GFX_MAIN_SURFACE_ID));
+  gfx_end_frame();
+  vita_boot_log("warmup_frame_ok");
   return true;
 }
 
