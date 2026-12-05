@@ -191,7 +191,7 @@ export function drawTitle(ctx: CanvasRenderingContext2D, world: World): void {
   };
   option('NORMAL', 118, !amaro);
   option('AMARO', 202, amaro);
-  drawText(ctx, 'SETAS ESCOLHEM   ENTER OU TOQUE INICIA', 160, 169, { color: P.B, align: 'center' });
+  drawText(ctx, world.hints.titleStart, 160, 169, { color: P.B, align: 'center' });
 
   // atalho de teste (discreto, canto inferior esquerdo)
   const params = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
@@ -311,13 +311,13 @@ export function drawLevelSelect(ctx: CanvasRenderingContext2D, world: World): vo
   drawDiffBtn('AMARO', LS_AMARO_RECT, amaro);
 
   // rodapé de controles
-  drawText(ctx, 'SETAS ESCOLHEM  ENTER/TOQUE JOGA  ESC VOLTA', 160, 165, { color: P.B, align: 'center' });
+  drawText(ctx, world.hints.levelSelect, 160, 165, { color: P.B, align: 'center' });
 }
 
 export function drawPaused(ctx: CanvasRenderingContext2D, world: World): void {
   veil(ctx, 0.6);
   drawText(ctx, 'PAUSA', 160, 68, { scale: 3, color: P.y, align: 'center', shadow: P.k });
-  drawText(ctx, 'P, ESC OU TOQUE PARA CONTINUAR', 160, 98, { color: P.w, align: 'center', shadow: P.k });
+  drawText(ctx, world.hints.pauseResume, 160, 98, { color: P.w, align: 'center', shadow: P.k });
   if (world.state.levelSelectUnlocked) {
     const r = PAUSE_LS_RECT;
     ctx.fillStyle = P.k;
@@ -325,7 +325,7 @@ export function drawPaused(ctx: CanvasRenderingContext2D, world: World): void {
     ctx.fillStyle = P.B;
     ctx.fillRect(r.x, r.y, r.w, r.h);
     drawText(ctx, 'SELECIONAR FASE', r.x + r.w / 2, r.y + 4, { color: P.y, align: 'center', shadow: P.k });
-    drawText(ctx, 'SETA BAIXO OU TOQUE ACIMA', 160, r.y + r.h + 5, { color: P.W, align: 'center', shadow: P.k });
+    drawText(ctx, world.hints.pauseLevelSelect, 160, r.y + r.h + 5, { color: P.W, align: 'center', shadow: P.k });
   }
 }
 
@@ -336,7 +336,7 @@ export function drawGameOver(ctx: CanvasRenderingContext2D, world: World): void 
   drawText(ctx, 'PONTOS', 160, 92, { color: P.W, align: 'center', shadow: P.k });
   drawText(ctx, pad6(world.state.score), 160, 103, { scale: 2, color: P.w, align: 'center', shadow: P.k });
   if (t > 0.6 && blink(t)) {
-    drawText(ctx, 'ENTER OU TOQUE PARA TENTAR DE NOVO', 160, 136, { color: P.y, align: 'center', shadow: P.k });
+    drawText(ctx, world.hints.gameOverRetry, 160, 136, { color: P.y, align: 'center', shadow: P.k });
   }
 }
 
@@ -578,10 +578,10 @@ export function drawWin(ctx: CanvasRenderingContext2D, world: World): void {
   }
   if (t > 2 && blink(t)) {
     if (unlockBonus) {
-      drawText(ctx, '3/3 FITINHAS! ENTER OU TOQUE', 160, py + 154, { color: P.r, align: 'center', shadow: P.W });
+      drawText(ctx, world.hints.winBonus, 160, py + 154, { color: P.r, align: 'center', shadow: P.W });
       drawText(ctx, 'PARA A FASE BÔNUS', 160, py + 164, { color: P.r, align: 'center', shadow: P.W });
     } else {
-      const msg = last ? 'ENTER OU TOQUE PARA JOGAR NOVAMENTE' : `ENTER OU TOQUE PARA A FASE ${idx + 2}`;
+      const msg = last ? world.hints.winReplay : `${world.hints.nextPhase} ${idx + 2}`;
       drawText(ctx, msg, 160, py + (tall ? 159 : 138), { color: P.r, align: 'center', shadow: tall ? P.W : undefined });
     }
   }
@@ -781,7 +781,7 @@ export function drawBonusEnd(ctx: CanvasRenderingContext2D, world: World): void 
   ctx.fillStyle = 'rgba(36,65,143,0.35)';
   ctx.fillRect(px + 16, py + 143, pw - 32, 1);
   if (t > 0.8 && blink(t)) {
-    drawText(ctx, 'ENTER OU TOQUE PARA A FASE 4', 160, py + 148, { color: P.r, align: 'center', shadow: P.w });
+    drawText(ctx, `${world.hints.nextPhase} 4`, 160, py + 148, { color: P.r, align: 'center', shadow: P.w });
   }
 
   ctx.restore();

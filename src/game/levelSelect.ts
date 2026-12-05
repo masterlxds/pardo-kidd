@@ -4,6 +4,7 @@
  * Desbloqueio na tela de título (nenhuma tecla da sequência dispara 'confirm'):
  *  - Teclado: ↑ ↑ ↓ ↓ ← → ← → (ou W W S S A D A D)
  *  - Touch / Teclado: ← ← → → ← → ← → (botões ◀ e ▶ na tela de título)
+ *  - PS Vita: a mesma sequência ↑ ↑ ↓ ↓ ← → ← → no D-pad ou no analógico esquerdo
  */
 
 import type { Difficulty, Rect } from '../core/types';

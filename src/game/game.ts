@@ -1,4 +1,5 @@
 import type {
+  ControlHints,
   AudioApi,
   LevelTheme,
   Background,
@@ -52,6 +53,7 @@ import { createUberBackground } from '../gfx/background5';
 import { createSpaceBackground } from '../gfx/background7';
 import { createAtlas } from '../gfx/atlas';
 import { createAudio } from '../audio/audio';
+import { WEB_HINTS } from './controlHints';
 import { drawText } from '../gfx/font';
 
 // ── Tuning ───────────────────────────────────────────────────────────────────
@@ -144,6 +146,8 @@ export interface GameOptions {
   atlas?: SpriteAtlas;
   /** backend de áudio injetado (ex.: `audioShim` no port PS Vita; padrão: `createAudio()`) */
   audio?: AudioApi;
+  /** textos de UI que citam controles (ex.: `VITA_HINTS` no port PS Vita; padrão: `WEB_HINTS`) */
+  controlHints?: ControlHints;
 }
 
 export class GameWorld implements World {
@@ -153,6 +157,7 @@ export class GameWorld implements World {
   readonly camera: Camera = { x: 0, y: 0 };
   readonly state: GameState;
   readonly audio: AudioApi;
+  readonly hints: ControlHints;
   readonly sprites: SpriteAtlas;
   readonly bonusStage: BonusStage = createBonusStage();
   background: Background;
@@ -201,6 +206,7 @@ export class GameWorld implements World {
   ) {
     this.sprites = opts.atlas ?? createAtlas();
     this.audio = opts.audio ?? createAudio();
+    this.hints = opts.controlHints ?? WEB_HINTS;
     this.startLevel = clampLevel(opts.startLevel ?? 0);
     this.startBonusMode = Boolean(opts.startBonus);
     this.level = makeLevel(this.startLevel);

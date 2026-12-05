@@ -287,6 +287,29 @@ export interface Level {
   draw(ctx: CanvasRenderingContext2D, world: World): void;
 }
 
+/**
+ * Textos de UI que citam controles, por plataforma (`game/controlHints.ts`: `WEB_HINTS` / `VITA_HINTS`).
+ * Injetados via `GameOptions.controlHints`; o padrão é a variante web (teclado + toque).
+ */
+export interface ControlHints {
+  /** rodapé da tela de título (escolher dificuldade / iniciar) */
+  readonly titleStart: string;
+  /** rodapé da tela secreta de seleção de fases */
+  readonly levelSelect: string;
+  /** como sair da pausa */
+  readonly pauseResume: string;
+  /** como abrir a seleção de fases a partir da pausa */
+  readonly pauseLevelSelect: string;
+  /** game over: recomeçar */
+  readonly gameOverRetry: string;
+  /** vitória da Fase 3 com 3/3 fitinhas (1ª linha, seguida de "PARA A FASE BÔNUS") */
+  readonly winBonus: string;
+  /** vitória da última fase: jogar de novo */
+  readonly winReplay: string;
+  /** prefixo de "PARA A FASE N" (vitória e fim da Fase Bônus) */
+  readonly nextPhase: string;
+}
+
 export interface World {
   readonly level: Level;
   readonly player: Player;
@@ -295,6 +318,8 @@ export interface World {
   readonly state: GameState;
   readonly audio: AudioApi;
   readonly sprites: SpriteAtlas;
+  /** textos de UI que citam controles (web ou PS Vita) */
+  readonly hints: ControlHints;
   /** segundos de simulação desde o início da fase (para animações) */
   readonly time: number;
   /** Adiciona entidade (entra na lista no fim do passo atual). */

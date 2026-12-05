@@ -5,6 +5,7 @@
  */
 
 import { setOffscreenCanvasFactory } from '../gfx/offscreen';
+import { VITA_HINTS } from '../game/controlHints';
 import { createGame } from '../game/game';
 import { createVitaAtlas } from './atlasShim';
 import { createVitaAudio } from './audioShim';
@@ -57,7 +58,7 @@ if (!ctx) throw new Error('[entry] falha ao obter contexto 2D principal');
 const atlas = createVitaAtlas();
 const audio = createVitaAudio();
 const input = createVitaInput();
-const game = createGame(ctx, input, { atlas, audio });
+const game = createGame(ctx, input, { atlas, audio, controlHints: VITA_HINTS });
 
 // NÃO descarregar aqui os comandos de inicialização (pintura das FBOs de parallax da Fase 1): este
 // código roda dentro de `js_host_load`, antes de qualquer `gfx_begin_frame()`, e as FBOs pintadas
