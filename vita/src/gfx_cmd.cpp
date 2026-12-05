@@ -590,24 +590,22 @@ void computeGlScissor(int surfaceId,
   outRect[3] = rh;
 }
 
-void pushQuad(float dx,
-              float dy,
-              float dw,
-              float dh,
-              float u0,
-              float v0,
-              float u1,
-              float v1,
-              const Matrix2D& xf,
-              uint8_t r,
-              uint8_t g,
-              uint8_t b,
-              uint8_t a,
-              GLuint tex,
-              bool premul,
-              GfxComposite comp,
-              bool respectSurfaceClip,
-              const SurfaceState& s) {
+/**
+ * Empilha no batch um quad com 4 cantos arbitrários JÁ transformados (espaço da superfície), em
+ * ordem de contorno (0→1→2→3). O índice do batch é 0,1,2 / 2,3,0, então qualquer quad convexo (ou
+ * degenerado em triângulo) sai certo; o culling está desligado, então o sentido não importa.
+ */
+void pushQuadCorners(const float* xy,
+                     const float* uv,
+                     uint8_t r,
+                     uint8_t g,
+                     uint8_t b,
+                     uint8_t a,
+                     GLuint tex,
+                     bool premul,
+                     GfxComposite comp,
+                     bool respectSurfaceClip,
+                     const SurfaceState& s) {
   bool skip = false;
   bool scissorOn = false;
   GLint scissor[4] = {0, 0, 0, 0};
@@ -638,19 +636,42 @@ void pushQuad(float dx,
   }
 
   BatchVertex* v = &g_batchVerts[g_batchQuadCount * 4u];
-  transformPoint(xf, dx, dy, &v[0].x, &v[0].y);
-  v[0].u = u0; v[0].v = v0; v[0].r = r; v[0].g = g; v[0].b = b; v[0].a = a;
-
-  transformPoint(xf, dx + dw, dy, &v[1].x, &v[1].y);
-  v[1].u = u1; v[1].v = v0; v[1].r = r; v[1].g = g; v[1].b = b; v[1].a = a;
-
-  transformPoint(xf, dx + dw, dy + dh, &v[2].x, &v[2].y);
-  v[2].u = u1; v[2].v = v1; v[2].r = r; v[2].g = g; v[2].b = b; v[2].a = a;
-
-  transformPoint(xf, dx, dy + dh, &v[3].x, &v[3].y);
-  v[3].u = u0; v[3].v = v1; v[3].r = r; v[3].g = g; v[3].b = b; v[3].a = a;
+  for (int k = 0; k < 4; ++k) {
+    v[k].x = xy[k * 2];
+    v[k].y = xy[k * 2 + 1];
+    v[k].u = uv[k * 2];
+    v[k].v = uv[k * 2 + 1];
+    v[k].r = r; v[k].g = g; v[k].b = b; v[k].a = a;
+  }
 
   ++g_batchQuadCount;
+}
+
+void pushQuad(float dx,
+              float dy,
+              float dw,
+              float dh,
+              float u0,
+              float v0,
+              float u1,
+              float v1,
+              const Matrix2D& xf,
+              uint8_t r,
+              uint8_t g,
+              uint8_t b,
+              uint8_t a,
+              GLuint tex,
+              bool premul,
+              GfxComposite comp,
+              bool respectSurfaceClip,
+              const SurfaceState& s) {
+  float xy[8];
+  transformPoint(xf, dx, dy, &xy[0], &xy[1]);
+  transformPoint(xf, dx + dw, dy, &xy[2], &xy[3]);
+  transformPoint(xf, dx + dw, dy + dh, &xy[4], &xy[5]);
+  transformPoint(xf, dx, dy + dh, &xy[6], &xy[7]);
+  const float uv[8] = {u0, v0, u1, v0, u1, v1, u0, v1};
+  pushQuadCorners(xy, uv, r, g, b, a, tex, premul, comp, respectSurfaceClip, s);
 }
 
 // ── Construção de caminhos e despacho NanoVG ──────────────────────────────────
@@ -1259,6 +1280,38 @@ void gfx_flush(const float* buf, uint32_t floatCount) {
                    s);
         } else {
           drawNvgRect(s, x, y, w, h, true);
+        }
+        break;
+      }
+
+      case OP_FILL_QUAD: {
+        // Quad de 4 cantos arbitrários (extensão `fillQuad` do shim): com cor sólida vai direto
+        // para o batch, sem o preenchimento por stencil do NanoVG. Usado no tubo da Fase Bônus.
+        if (s.fillType == PAINT_COLOR) {
+          endNvgPass();
+          float xy[8];
+          for (int k = 0; k < 4; ++k) transformPoint(s.xform, p[k * 2], p[k * 2 + 1], &xy[k * 2], &xy[k * 2 + 1]);
+          static const float kUv[8] = {0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f};
+          const uint32_t c = s.fillColor;
+          pushQuadCorners(xy, kUv,
+                          gfx_rgba_r(c), gfx_rgba_g(c), gfx_rgba_b(c),
+                          mulByteAlpha(gfx_rgba_a(c), s.globalAlpha),
+                          g_whiteTex, false, s.composite, true, s);
+        } else {
+          // Gradiente: cai no caminho NanoVG com um polígono de 4 pontos, preservando o path atual.
+          std::vector<PathCmd> savedPath;
+          savedPath.swap(s.path);
+          const bool savedHas = s.hasSubpath;
+          for (int k = 0; k < 4; ++k) {
+            float wx = 0.0f, wy = 0.0f;
+            transformPoint(s.xform, p[k * 2], p[k * 2 + 1], &wx, &wy);
+            s.path.push_back(PathCmd{k == 0 ? PATH_MOVE_TO : PATH_LINE_TO, wx, wy, 0.0f, 0.0f, 0.0f, 0.0f});
+          }
+          s.path.push_back(PathCmd{PATH_CLOSE, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f});
+          s.hasSubpath = true;
+          drawNvgPath(s, true);
+          s.path.swap(savedPath);
+          s.hasSubpath = savedHas;
         }
         break;
       }

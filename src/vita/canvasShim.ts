@@ -693,6 +693,39 @@ export class VitaCanvasContext2D {
 
   // ── Retângulos ─────────────────────────────────────────────────────────────
 
+  /**
+   * Extensão do port (não existe no Canvas 2D do navegador): preenche o quad de 4 cantos em ordem
+   * de contorno com o `fillStyle` atual, sem passar pelo path. Com cor sólida o nativo desenha
+   * direto no batch de quads, sem o preenchimento por stencil do NanoVG. Quem usa detecta o método
+   * (`'fillQuad' in ctx`) e mantém o `beginPath`/`fill` como caminho no navegador.
+   */
+  fillQuad(
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    x3: number,
+    y3: number,
+  ): void {
+    const fs = this.state.fillStyle;
+    if (fs instanceof VitaCanvasGradient) {
+      this.syncFillGradient(fs);
+    }
+    useSurface(this.surfaceId);
+    ensureCapacity(9);
+    cmdBuf[cmdCursor++] = OP.FILL_QUAD;
+    cmdBuf[cmdCursor++] = x0;
+    cmdBuf[cmdCursor++] = y0;
+    cmdBuf[cmdCursor++] = x1;
+    cmdBuf[cmdCursor++] = y1;
+    cmdBuf[cmdCursor++] = x2;
+    cmdBuf[cmdCursor++] = y2;
+    cmdBuf[cmdCursor++] = x3;
+    cmdBuf[cmdCursor++] = y3;
+  }
+
   fillRect(x: number, y: number, w: number, h: number): void {
     const fs = this.state.fillStyle;
     if (fs instanceof VitaCanvasGradient) {

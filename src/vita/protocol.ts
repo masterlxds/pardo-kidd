@@ -25,6 +25,8 @@
  *    da superfície sob a transformação atual; `flipX` (`0` ou `1`) aplicado via UVs na GPU.
  *  - `OP.DRAW_SURFACE`: blit de FBO offscreen (`surfaceId > 0`) usando `sx, sy, sw, sh` em pixels do FBO
  *    e `dx, dy, dw, dh` sob a transformação atual.
+ *  - `OP.FILL_QUAD`: quad de 4 cantos arbitrários `x0, y0 … x3, y3` (ordem de contorno) sob a transformação
+ *    atual, preenchido com o `fillStyle` atual; cor sólida vai direto para o batch nativo (sem NanoVG).
  *  - `putPixels(surfaceId, x, y, w, h, rgba)`: grava pixels RGBA diretamente na superfície sem transformação
  *    nem alpha; o shim DEVE chamar `flushGfx` antes de `putPixels`.
  */
@@ -63,6 +65,7 @@ export const OP = {
   LINEAR_GRAD: 28,
   RADIAL_GRAD: 29,
   COMPOSITE: 30,
+  FILL_QUAD: 31,
 } as const;
 
 export type GfxOpCode = (typeof OP)[keyof typeof OP];
@@ -99,6 +102,7 @@ export const OP_PAYLOAD: Record<GfxOpCode, number> = {
   [OP.LINEAR_GRAD]: 6,
   [OP.RADIAL_GRAD]: 8,
   [OP.COMPOSITE]: 1,
+  [OP.FILL_QUAD]: 8,
 };
 
 /** Modos de composição suportados em `OP.COMPOSITE`. */

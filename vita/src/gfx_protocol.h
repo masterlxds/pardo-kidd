@@ -66,7 +66,8 @@ typedef enum GfxOp {
   OP_LINEAR_GRAD   = 28,
   OP_RADIAL_GRAD   = 29,
   OP_COMPOSITE     = 30,
-  OP_MAX_VALID     = 30
+  OP_FILL_QUAD     = 31,
+  OP_MAX_VALID     = 31
 } GfxOp;
 
 /** Número de floats de payload para cada opcode (indexado diretamente pelo valor do opcode). */
@@ -101,7 +102,8 @@ static const uint8_t GFX_OP_PAYLOAD[OP_MAX_VALID + 1] = {
   0,  /* 27: OP_CLIP */
   6,  /* 28: OP_LINEAR_GRAD [x0, y0, x1, y1, c0Bits, c1Bits] */
   8,  /* 29: OP_RADIAL_GRAD [x0, y0, r0, x1, y1, r1, c0Bits, c1Bits] */
-  1   /* 30: OP_COMPOSITE [mode] */
+  1,  /* 30: OP_COMPOSITE [mode] */
+  8   /* 31: OP_FILL_QUAD [x0, y0, x1, y1, x2, y2, x3, y3] */
 };
 
 typedef enum GfxComposite {

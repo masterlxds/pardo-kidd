@@ -341,6 +341,88 @@ function projectPoint(
   };
 }
 
+// ── Grade projetada do piso do tubo (h = 0) ──────────────────────────────────
+// 15 ângulos por anel: índice 2k = fronteira k das 7 raias (k = 0..7), 2k+1 = meio da raia k.
+// Mesmos ângulos (e mesma conta) que o laço do render usava com `projectPoint`, então o desenho
+// é idêntico; cada linha de grade é calculada uma vez e reaproveitada pelo anel vizinho, sem
+// alocar objeto por ponto (eram ~1500 `projectPoint` por frame).
+const GRID_N = 15;
+const GRID_SIN = new Float64Array(GRID_N);
+const GRID_COS = new Float64Array(GRID_N);
+for (let lane = 0; lane < 7; lane++) {
+  const t0 = -Math.PI / 2 + (lane / 7) * Math.PI;
+  const t1 = -Math.PI / 2 + ((lane + 1) / 7) * Math.PI;
+  const tm = (t0 + t1) * 0.5;
+  GRID_SIN[lane * 2] = Math.sin(t0);
+  GRID_COS[lane * 2] = Math.cos(t0);
+  GRID_SIN[lane * 2 + 1] = Math.sin(tm);
+  GRID_COS[lane * 2 + 1] = Math.cos(tm);
+  if (lane === 6) {
+    GRID_SIN[14] = Math.sin(t1);
+    GRID_COS[14] = Math.cos(t1);
+  }
+}
+
+// Buffers das duas linhas de grade (distante/próxima) reaproveitados entre frames.
+const GRID_XA = new Float64Array(GRID_N);
+const GRID_YA = new Float64Array(GRID_N);
+const GRID_XB = new Float64Array(GRID_N);
+const GRID_YB = new Float64Array(GRID_N);
+
+/** Preenche `xs`/`ys` com os 15 pontos do piso do tubo na profundidade `z`. */
+function projectGridRow(
+  z: number,
+  curveX: number,
+  curveY: number,
+  xs: Float64Array,
+  ys: Float64Array,
+): void {
+  const r = Math.max(2, radiusAt(z));
+  const cx = centerXAt(z, curveX);
+  const cy = centerYAt(z, curveY);
+  const ry = r * FLAT_Y;
+  for (let i = 0; i < GRID_N; i++) {
+    xs[i] = cx + GRID_SIN[i]! * r;
+    ys[i] = cy + GRID_COS[i]! * ry;
+  }
+}
+
+/**
+ * Extensão opcional do contexto 2D oferecida pelo port de PS Vita (`src/vita/canvasShim.ts`):
+ * preenche um quad direto no batch nativo, sem passar pelo path do NanoVG. No navegador ela não
+ * existe e o render segue com `beginPath`/`fill`/`stroke`.
+ */
+interface QuadFillContext {
+  fillQuad(
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    x3: number,
+    y3: number,
+  ): void;
+}
+
+/** Linha reta de espessura `w` como quad (para o caminho `fillQuad`; usa o `fillStyle`). */
+function fillQuadLine(
+  q: QuadFillContext,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  w: number,
+): void {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-4) return;
+  const nx = (-dy / len) * w * 0.5;
+  const ny = (dx / len) * w * 0.5;
+  q.fillQuad(x0 + nx, y0 + ny, x1 + nx, y1 + ny, x1 - nx, y1 - ny, x0 - nx, y0 - ny);
+}
+
 // ── Mini-fonte bitmap 5×7 embutida para banners internos (zero runtime imports) ──
 const MINI_GLYPHS: Readonly<Record<string, readonly string[]>> = {
   A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
@@ -955,6 +1037,20 @@ export function createBonusStage(): BonusStage {
       const lastRing = Math.floor(sMin / BONUS_CONSTANTS.RING_S);
       const halfPi = Math.PI / 2;
 
+      // Caminho rápido do port de PS Vita (quads no batch nativo); `null` no navegador.
+      const quad: QuadFillContext | null =
+        typeof (ctx as unknown as Partial<QuadFillContext>).fillQuad === 'function'
+          ? (ctx as unknown as QuadFillContext)
+          : null;
+
+      // Linha de grade do lado distante (zb) e do próximo (za); trocadas a cada anel porque o
+      // za de um anel é o zb do anel seguinte (mais perto da câmera).
+      let farX = GRID_XA;
+      let farY = GRID_YA;
+      let nearX = GRID_XB;
+      let nearY = GRID_YB;
+      let nearZ = Number.NaN;
+
       for (let ringIdx = firstRing; ringIdx >= lastRing; ringIdx--) {
         const sa = Math.max(sMin, ringIdx * BONUS_CONSTANTS.RING_S);
         const sb = Math.min(sMax, (ringIdx + 1) * BONUS_CONSTANTS.RING_S);
@@ -963,20 +1059,33 @@ export function createBonusStage(): BonusStage {
         const za = BONUS_CONSTANTS.PLAYER_Z + (sa - playerS) / BONUS_CONSTANTS.VIEW_DIST;
         const zb = BONUS_CONSTANTS.PLAYER_Z + (sb - playerS) / BONUS_CONSTANTS.VIEW_DIST;
         const midS = (sa + sb) * 0.5;
-        const isCheckpointBand = BONUS_STAGES.some((st) => Math.abs(midS - st.endS) < BONUS_CONSTANTS.RING_S * 0.65);
+        let isCheckpointBand = false;
+        for (let i = 0; i < BONUS_STAGES.length; i++) {
+          if (Math.abs(midS - BONUS_STAGES[i]!.endS) < BONUS_CONSTANTS.RING_S * 0.65) {
+            isCheckpointBand = true;
+            break;
+          }
+        }
 
-        // 7 raias radiais dividindo [-π/2, +π/2]
+        // Linha distante: reaproveita a linha próxima do anel anterior quando coincide
+        if (zb === nearZ) {
+          const tx = farX;
+          const ty = farY;
+          farX = nearX;
+          farY = nearY;
+          nearX = tx;
+          nearY = ty;
+        } else {
+          projectGridRow(zb, curveX, curveY, farX, farY);
+        }
+        projectGridRow(za, curveX, curveY, nearX, nearY);
+        nearZ = za;
+
+        // 7 raias radiais dividindo [-π/2, +π/2]: hexágono b0,bm,b1,a1,am,a0
         for (let lane = 0; lane < 7; lane++) {
-          const t0 = -halfPi + (lane / 7) * Math.PI;
-          const t1 = -halfPi + ((lane + 1) / 7) * Math.PI;
-          const tm = (t0 + t1) * 0.5;
-
-          const b0 = projectPoint(t0, zb, 0, curveX, curveY);
-          const bm = projectPoint(tm, zb, 0, curveX, curveY);
-          const b1 = projectPoint(t1, zb, 0, curveX, curveY);
-          const a1 = projectPoint(t1, za, 0, curveX, curveY);
-          const am = projectPoint(tm, za, 0, curveX, curveY);
-          const a0 = projectPoint(t0, za, 0, curveX, curveY);
+          const i0 = lane * 2;
+          const im = i0 + 1;
+          const i1 = i0 + 2;
 
           const parity = (ringIdx + lane) & 1;
           if (isCheckpointBand) {
@@ -985,15 +1094,20 @@ export function createBonusStage(): BonusStage {
             ctx.fillStyle = LANE_COLORS[lane]![parity]!;
           }
 
-          ctx.beginPath();
-          ctx.moveTo(b0.x, b0.y);
-          ctx.lineTo(bm.x, bm.y);
-          ctx.lineTo(b1.x, b1.y);
-          ctx.lineTo(a1.x, a1.y);
-          ctx.lineTo(am.x, am.y);
-          ctx.lineTo(a0.x, a0.y);
-          ctx.closePath();
-          ctx.fill();
+          if (quad) {
+            quad.fillQuad(farX[i0]!, farY[i0]!, farX[im]!, farY[im]!, nearX[im]!, nearY[im]!, nearX[i0]!, nearY[i0]!);
+            quad.fillQuad(farX[im]!, farY[im]!, farX[i1]!, farY[i1]!, nearX[i1]!, nearY[i1]!, nearX[im]!, nearY[im]!);
+          } else {
+            ctx.beginPath();
+            ctx.moveTo(farX[i0]!, farY[i0]!);
+            ctx.lineTo(farX[im]!, farY[im]!);
+            ctx.lineTo(farX[i1]!, farY[i1]!);
+            ctx.lineTo(nearX[i1]!, nearY[i1]!);
+            ctx.lineTo(nearX[im]!, nearY[im]!);
+            ctx.lineTo(nearX[i0]!, nearY[i0]!);
+            ctx.closePath();
+            ctx.fill();
+          }
         }
 
         // Sombra atmosférica sutil nos anéis mais profundos perto do horizonte
@@ -1022,42 +1136,60 @@ export function createBonusStage(): BonusStage {
         const rimW = Math.max(1.2, (radiusAt(za) / 146) * 4.2);
         const rimWb = Math.max(1.0, (radiusAt(zb) / 146) * 4.2);
         const rimColor = (ringIdx & 1) === 0 ? COL_WHITE : COL_RIM_GLOW;
-        for (const side of [-1, 1] as const) {
-          const edgeTheta = side * halfPi;
-          const pa = projectPoint(edgeTheta, za, 0, curveX, curveY);
-          const pb = projectPoint(edgeTheta, zb, 0, curveX, curveY);
+        for (let side = -1; side <= 1; side += 2) {
+          const gi = side < 0 ? 0 : GRID_N - 1;
+          const pax = nearX[gi]!;
+          const pay = nearY[gi]!;
+          const pbx = farX[gi]!;
+          const pby = farY[gi]!;
+          const obx = pbx + side * rimWb;
+          const oby = pby - rimWb * 0.45;
+          const oax = pax + side * rimW;
+          const oay = pay - rimW * 0.45;
 
           ctx.fillStyle = rimColor;
-          ctx.beginPath();
-          ctx.moveTo(pb.x, pb.y);
-          ctx.lineTo(pb.x + side * rimWb, pb.y - rimWb * 0.45);
-          ctx.lineTo(pa.x + side * rimW, pa.y - rimW * 0.45);
-          ctx.lineTo(pa.x, pa.y);
-          ctx.closePath();
-          ctx.fill();
+          if (quad) {
+            quad.fillQuad(pbx, pby, obx, oby, oax, oay, pax, pay);
+            ctx.fillStyle = COL_LINE_DARK;
+            fillQuadLine(quad, obx, oby, oax, oay, 1);
+          } else {
+            ctx.beginPath();
+            ctx.moveTo(pbx, pby);
+            ctx.lineTo(obx, oby);
+            ctx.lineTo(oax, oay);
+            ctx.lineTo(pax, pay);
+            ctx.closePath();
+            ctx.fill();
 
-          ctx.strokeStyle = COL_LINE_DARK;
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(pb.x + side * rimWb, pb.y - rimWb * 0.45);
-          ctx.lineTo(pa.x + side * rimW, pa.y - rimW * 0.45);
-          ctx.stroke();
+            ctx.strokeStyle = COL_LINE_DARK;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(obx, oby);
+            ctx.lineTo(oax, oay);
+            ctx.stroke();
+          }
         }
 
         // Divisórias escuras (#1a1423) longitudinais e transversais
         if (za < 0.88) {
           ctx.save();
           ctx.globalAlpha = za > 0.65 ? 1 - (za - 0.65) / 0.28 : 0.75;
-          ctx.strokeStyle = COL_LINE_DARK;
-          ctx.lineWidth = 1;
-          for (let lane = 1; lane < 7; lane++) {
-            const t = -halfPi + (lane / 7) * Math.PI;
-            const pa = projectPoint(t, za, 0, curveX, curveY);
-            const pb = projectPoint(t, zb, 0, curveX, curveY);
-            ctx.beginPath();
-            ctx.moveTo(pb.x, pb.y);
-            ctx.lineTo(pa.x, pa.y);
-            ctx.stroke();
+          if (quad) {
+            ctx.fillStyle = COL_LINE_DARK;
+            for (let lane = 1; lane < 7; lane++) {
+              const gi = lane * 2;
+              fillQuadLine(quad, farX[gi]!, farY[gi]!, nearX[gi]!, nearY[gi]!, 1);
+            }
+          } else {
+            ctx.strokeStyle = COL_LINE_DARK;
+            ctx.lineWidth = 1;
+            for (let lane = 1; lane < 7; lane++) {
+              const gi = lane * 2;
+              ctx.beginPath();
+              ctx.moveTo(farX[gi]!, farY[gi]!);
+              ctx.lineTo(nearX[gi]!, nearY[gi]!);
+              ctx.stroke();
+            }
           }
           ctx.restore();
         }
