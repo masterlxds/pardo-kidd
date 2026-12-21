@@ -20,7 +20,7 @@ const all = (c) => count[c] ?? [];
 const n = (c) => all(c).length;
 const min = (c, k, label) => { if (n(c) < k) err(`${label}: ${n(c)} < ${k}`); };
 
-const LEGEND = new Set([...'.=#-BTFHR^PKGcwdualtfrnvVijoOksm']);
+const LEGEND = new Set([...'.=#-BTFHR^PKGcwdualtfrnvVijoOksmq']);
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   if (!LEGEND.has(at(x, y))) err(`caractere '${at(x, y)}' fora da legenda em ${x},${y}`);
 }
@@ -40,7 +40,7 @@ min('r', 3, 'terminais de rack'); min('n', 1, 'terminal de modo noturno');
 min('v', 1, 'ventoinha p/ direita'); min('V', 1, 'ventoinha p/ esquerda');
 min('i', 3, 'emissores de fibra (baixo)'); min('j', 1, 'emissor de fibra (direita)');
 min('o', 5, 'coolers'); min('O', 3, 'coolers grandes');
-min('s', 4, 'placas de prompt injection'); min('m', 40, 'tokens/moedas');
+min('s', 4, 'placas de prompt injection'); min('q', 4, 'manifestantes do protesto'); min('m', 40, 'tokens/moedas');
 min('T', 6, 'blocos de token'); min('B', 5, 'blocos servidor');
 min('^', 8, 'dissipadores'); min('H', 12, 'tiles de rack quente'); min('R', 8, 'tiles de rack frio');
 

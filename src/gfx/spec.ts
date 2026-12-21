@@ -619,6 +619,10 @@ export const SPRITE_SPEC = {
   water_cup: [12, 14, 2],
   pardo_drink_cup: [20, 24, 2],
   cooling_tank: [64, 48, 2],
+  // Manifestantes do protesto na entrada (placa em branco; conteúdo desenhado em objects8)
+  protestante_a: [40, 44, 2],
+  protestante_b: [40, 44, 2],
+  protestante_c: [40, 44, 2],
 } as const satisfies Record<string, readonly [number, number, number]>;
 
 export type SpriteName = keyof typeof SPRITE_SPEC;

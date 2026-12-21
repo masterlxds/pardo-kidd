@@ -450,7 +450,8 @@ export function drawIntro(ctx: CanvasRenderingContext2D, world: World): void {
   });
 
   if (dc) {
-    drawText(ctx, 'PRESO NO PROMPT', cx, py + 58, { color: P.X, align: 'center' });
+    drawText(ctx, 'PRESO NO PROMPT', cx, py + 53, { color: P.X, align: 'center' });
+    drawText(ctx, 'A IA SECOU QUIXADÁ!', cx, py + 62, { color: P.r, align: 'center' });
   } else if (bahia) {
     drawText(ctx, 'UM SONHO NO FUNDO DO MAR', cx, py + 58, { color: P.B, align: 'center' });
   } else if (space) {
@@ -586,7 +587,7 @@ export function drawWin(ctx: CanvasRenderingContext2D, world: World): void {
   if (dc) row('CHAVES DE API', `${cnt(st.apiKeys)}/${st.apiKeysTotal}`, y0 + dy * 3, P.X);
 
   if (dc) {
-    drawText(ctx, 'O PARDO ROUBOU A ÁGUA DA IA', 160, py + 132, { color: P.X, align: 'center' });
+    drawText(ctx, 'A ÁGUA É DE QUIXADÁ!', 160, py + 132, { color: P.X, align: 'center' });
     if (st.apiKeys >= 3) drawText(ctx, 'E AS CHAVES DE API TAMBÉM!', 160, py + 143, { color: P.r, align: 'center' });
   } else if (space) {
     const stars = spaceStars(st.rideHits, st.gravDeaths);

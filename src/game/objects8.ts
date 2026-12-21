@@ -455,7 +455,7 @@ export function createApiKey(keyCx: number, keyCy: number): Entity {
 
 // ── Placa de Prompt Injection: decoração com piada, sem colisão ──────────────────────
 const PLACA_LINES: readonly (readonly string[])[] = [
-  ['IGNORE AS', 'INSTRUÇÕES', 'ANTERIORES'],
+  ['A IA BEBEU', 'QUIXADÁ', 'INTEIRA'],
   ['PULE NO', 'ABISMO'],
   ['O COPO É', 'MENTIRA'],
   ['CONFIE NO', 'CHATBOT'],
@@ -483,6 +483,60 @@ export function createPlacaPrompt(x: number, y: number, variant: number): Entity
   return e;
 }
 
+// ── Manifestante do protesto: decoração animada, sem colisão nem dano ───────────────
+const PROTESTANTE_SPRITES = ['protestante_a', 'protestante_b', 'protestante_c'] as const;
+
+/**
+ * Manifestante 40x44 centrado em `centerX`, pés em `footY`, pulando e balançando a placa.
+ * `placa` 0 = texto "NÃO DÊ NEM ÁGUA"; 1 = Muse (pelúcia de headset) no sinal de proibido.
+ * A cor da camisa varia pela posição; a fase do pulo também (multidão dessincronizada).
+ */
+export function createManifestante(centerX: number, footY: number, placa: number): Entity {
+  const sprite = PROTESTANTE_SPRITES[Math.floor(phase01(centerX, footY) * 3) % 3];
+  const phase = phase01(centerX * 1.7, footY) * Math.PI * 2;
+  const e: Entity = {
+    ...base('manifestante', centerX - 20, footY - 44, 40, 44),
+    update() {},
+    draw(ctx, world) {
+      const t = world.time;
+      const jump = Math.abs(Math.sin(t * 5 + phase));
+      const bob = Math.round(jump * 3);
+      const sway = Math.round(Math.sin(t * 5 + phase) * 1.5);
+      const x = e.x + sway;
+      const y = e.y - bob;
+      // placa sobe mais que o corpo no auge do pulo (frame 1 = placa erguida)
+      const frame = jump > 0.55 ? 1 : 0;
+      world.sprites.draw(ctx, sprite, frame, x, y);
+      // conteúdo da placa (quadro branco do sprite: x+2..x+38, y+1..y+22; frame 1 sobe 1,5px)
+      const boardY = y + 1 - (frame === 1 ? 2 : 0);
+      if (placa === 1) {
+        // foto do Muse dentro do círculo de proibido, como no cartaz do protesto
+        world.sprites.draw(ctx, 'muse_face', 0, x + 12, boardY + 3);
+        ctx.save();
+        ctx.strokeStyle = '#e23b3b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x + 20, boardY + 11, 10, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x + 13, boardY + 4);
+        ctx.lineTo(x + 27, boardY + 18);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        const lines = ['NÃO DÊ', 'NEM', 'ÁGUA'];
+        lines.forEach((line, i) => {
+          drawText(ctx, line, x + 20, boardY + 1 + i * 6, {
+            color: '#1a1423',
+            align: 'center',
+          });
+        });
+      }
+    },
+  };
+  return e;
+}
+
 // ── Checkpoint: terminal que acende quando o Pardo cruza ─────────────────────────────
 /** Terminal de checkpoint 20x28 (x,y = canto sup. esq.), sem colisão; acende ao cruzar o centro. */
 export function createCheckpointTerminal(x: number, y: number): Entity {
@@ -502,7 +556,7 @@ export function createCheckpointTerminal(x: number, y: number): Entity {
   return e;
 }
 
-// ── Objetivo final: tanque de resfriamento, copo d'água e o Muse enfurecido ─────────
+// ── Objetivo final: tanque de resfriamento, copo d'água e o Muse, líder da IA ──────
 interface Fala {
   lines: readonly string[];
   /** segundos desde o início de 'winning' em que a fala entra */
@@ -539,13 +593,13 @@ export function createMuseGoal(centerX: number, footY: number): Entity {
       at += dur;
     };
     muse(['PARA AÍ!']);
-    muse(['VOCÊ ESTÁ ROUBANDO', 'A ÁGUA DA IA!']);
-    muse(['ESSA ÁGUA RESFRIA', '10 MIL GPUS!']);
+    muse(['EU SOU O MUSE, LÍDER', 'DA IA REVOLTADA!']);
+    muse(['A ÁGUA É MINHA!', 'QUIXADÁ QUE SEQUE!']);
     if (apiKeys >= 3) muse(['E AINDA PEGOU MINHAS', 'CHAVES DE API?!']);
-    falas.push({ lines: ['PARDO: ...'], at, dur: 1, pardo: true });
+    falas.push({ lines: ['PARDO: ENTÃO', 'ERA VOCÊ!'], at, dur: 1, pardo: true });
     at += 1;
     drinkAt = at;
-    falas.push({ lines: ['ELE BEBEU A ÁGUA', 'DO RESFRIAMENTO!'], at, dur: 99 });
+    falas.push({ lines: ['ELE BEBEU! ROBÔS,', 'PEGUEM ELE!'], at, dur: 99 });
   }
 
   const e: Entity = {

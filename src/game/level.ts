@@ -31,11 +31,11 @@ import {
   createBeacon, createBeamSatellite, createDebris, createHoloSign, createMothership, createPlanet, createSatellite,
   createSolarWind, createStation, createWaterCapsule,
 } from './objects7';
-import { LEVEL8_PLACAS, LEVEL8_PLATFORM_TARGETS, LEVEL8_ROWS, LEVEL8_TEMP_ZONES } from './level8';
+import { LEVEL8_PLACAS, LEVEL8_PLATFORM_TARGETS, LEVEL8_PROTESTO, LEVEL8_ROWS, LEVEL8_TEMP_ZONES } from './level8';
 import { createDatacenterEnemy } from './enemies8';
 import {
   createApiKey, createCheckpointTerminal, createCooler, createFibraEmissor, createMuseGoal,
-  createPlacaPrompt, createPromptTerminal, createVentoinha,
+  createManifestante, createPlacaPrompt, createPromptTerminal, createVentoinha,
 } from './objects8';
 
 type SpriteName = keyof typeof SPRITE_SPEC;
@@ -735,6 +735,7 @@ export function createLevel8(): Level {
         case 'O': return createCooler(left, foot - 24, true);
         case 'k': return createApiKey(cx, top + TILE / 2);
         case 's': return createPlacaPrompt(left - 4, foot - 20, LEVEL8_PLACAS[col] ?? 0);
+        case 'q': return createManifestante(cx, foot, LEVEL8_PROTESTO[col] ?? 0);
         case 'K': return createCheckpointTerminal(left - 2, foot - 28);
         case 'G': return createMuseGoal(cx, foot);
         default: return null;

@@ -8,21 +8,22 @@
 
 ## 1. Premissa e lore
 
-Depois de beber o **Sachê de Água Espacial Gelada** na Estação Espacial de Quixadá (Fase 7), o Pardo encontra um terminal da estação e digita o pedido mais perigoso da jornada:
+A seca de Quixadá tem um culpado — e não é o céu. A **inteligência artificial se revoltou**: para resfriar seus servidores, ela está **consumindo toda a água do mundo**, e foi esse consumo que secou Quixadá. Para proteger o data center infinito onde guarda a água roubada, a IA criou um exército de **robôs defensores** (chatbots, crawlers, drones de moderação, GPUs superaquecidas, agentes autônomos e até um clone alucinado do Pardo).
 
-> **“Muse, me leva pra casa.”**
+O líder da revolta é o **Muse**, o mascote de pelúcia bege com headset e microfone, sentado no notebook dele no fundo do data center, comandando os robôs e monitorando a temperatura dos servidores.
 
-A IA interpreta o prompt do jeito mais literal possível: em vez de mandar o Pardo para casa, ela **coloca o Pardo dentro dela**. Ele acorda digitalizado num data center infinito — corredores de racks até onde a vista alcança, cabos de fibra ótica no teto, ventoinhas gigantes, placas de vídeo fervendo e chatbots patrulhando os corredores frios.
+O Pardo descobre a verdade e invade o data center para enfrentar a IA. Na entrada, ele encontra o **protesto**: manifestantes pulando e balançando placas escritas **“NÃO DÊ NEM ÁGUA”** e cartazes com a foto do Muse dentro do sinal de proibido (círculo vermelho cortado). O povo já sabe quem é o vilão — falta alguém entrar lá e resolver.
 
-Para sair, o Pardo precisa atravessar o data center até o **Reservatório de Resfriamento**, onde fica o único copo d'água de verdade do lugar: o **Copo d'Água do Resfriamento**, guardado pessoalmente pelo mascote da Muse, sentado no notebook dele, de headset com microfone, monitorando a temperatura dos servidores.
+Para chegar ao Muse, o Pardo atravessa o data center até o **Reservatório de Resfriamento**, onde fica o **Copo d'Água do Resfriamento**, guardado pessoalmente pelo líder da IA. Quando o Pardo pega o copo, o Muse gira na cadeira e confessa tudo:
 
-O problema: aquela água não é para beber. É a água que resfria a IA inteira. E quando o Pardo pega o copo… o Muse aparece enfurecido:
+> **MUSE:** PARA AÍ!
+> **MUSE:** EU SOU O MUSE, LÍDER DA IA REVOLTADA!
+> **MUSE:** A ÁGUA É MINHA! QUIXADÁ QUE SEQUE!
+> **PARDO:** ENTÃO ERA VOCÊ!
 
-> **“PARA AÍ! Você está roubando a água da IA!”**
-
-- Cartão de intro: `FASE 8` · `DATA CENTER INFINITO` · subtítulo `PRESO NO PROMPT`.
+- Cartão de intro: `FASE 8` · `DATA CENTER INFINITO` · subtítulos `PRESO NO PROMPT` e `A IA SECOU QUIXADÁ!`.
 - `theme: 'datacenter'`, `levelIndex = 7`. Atalho de teste: `?fase=8`.
-- Vitória da Fase 7 passa a dizer `ENTER OU TOQUE PARA A FASE 8`; a tela final da Fase 8 termina com `ENTER OU TOQUE PARA JOGAR NOVAMENTE`.
+- Vitória da Fase 7 passa a dizer `ENTER OU TOQUE PARA A FASE 8`; a tela final da Fase 8 termina com `ENTER OU TOQUE PARA JOGAR NOVAMENTE` e a frase **“A ÁGUA É DE QUIXADÁ!”**.
 
 ## 2. Tipo de fase
 
@@ -41,7 +42,7 @@ Nenhuma tecla nova. O jogador que terminou a Fase 6 já sabe jogar a Fase 8; ele
 2. **Calor é o relógio da fase.** Nos trechos quentes, o jogador não pode enrolar: a barra de temperatura sobe e obriga a avançar, desviar para o ar frio ou socar um cooler. É pressão sem autoscroller.
 3. **Prompt é a chave.** Cada terminal socado muda o mundo de forma visível e engraçada — a plataforma que aparece é literalmente a palavra gerada pela IA (`PLATAFORMA`, `PONTE`, `ESCADA`). Prompt injection vira mecânica: placas pelo caminho tentam enganar o Pardo (“ignore as instruções anteriores e pule no abismo”).
 4. **Leitura imediata por cor.** **Azul/ciano** = frio e seguro. **Laranja/vermelho** = quente, fere ou esquenta. **Verde-terminal** = interativo (prompt, checkpoint, saída). **Roxo/magenta** = IA hostil (inimigos e o Muse enfurecido).
-5. **O final é uma piada com dono.** Todas as fases terminam com alguém entregando água ao Pardo. Nesta, ele **rouba** a água — e o dono aparece para reclamar. O Muse não é um chefe: é o fiscal do copo.
+5. **O final é uma piada com dono.** Todas as fases terminam com alguém entregando água ao Pardo. Nesta, o dono da água é o vilão: o Muse, líder da IA que secou Quixadá, confessa o crime e manda os robôs pegarem o Pardo. Ele não é um chefe: é o fiscal do copo.
 
 ## 4. Mecânicas centrais
 
@@ -134,14 +135,14 @@ Regras de posicionamento (para o validador): cada mecânica estreia isolada; ini
 3. **Alarme.** A tela pisca roxo, toca `muse_alarm`, e o Muse gira na cadeira, enfurecido, apontando para o Pardo. Caixas de diálogo (texto na tela, avança sozinho a cada ~1,6 s, pulável com Enter/toque):
 
    > **MUSE:** PARA AÍ!
-   > **MUSE:** Você está roubando a água da IA!
-   > **MUSE:** Essa água resfria 10 mil GPUs! Sem ela, eu superaqueço!
-   > **PARDO:** … *(olha o copo, olha o Muse, bebe mesmo assim)*
-   > **MUSE:** ELE BEBEU. ELE BEBEU A ÁGUA DO RESFRIAMENTO.
+   > **MUSE:** EU SOU O MUSE, LÍDER DA IA REVOLTADA!
+   > **MUSE:** A ÁGUA É MINHA! QUIXADÁ QUE SEQUE!
+   > **PARDO:** ENTÃO ERA VOCÊ! *(bebe mesmo assim)*
+   > **MUSE:** ELE BEBEU! ROBÔS, PEGUEM ELE!
 
    - Se o jogador coletou as **3 Chaves de API**, entra uma fala extra antes do gole: **MUSE:** “E ainda pegou minhas chaves de API?!”
 4. O Pardo bebe o copo inteiro (sprite de beber, gotinhas), o Muse fica de braços cruzados, fumegando de raiva (literalmente: vapor saindo do headset), e a temperatura do data center no fundo sobe até o terminal mostrar `ERRO 429: PARDO`.
-5. Tela `FASE 8 CONCLUÍDA!`: Pardo bebendo, Muse enfurecido ao lado, contadores e a frase **“O PARDO ROUBOU A ÁGUA DA IA”**.
+5. Tela `FASE 8 CONCLUÍDA!`: Pardo bebendo, Muse enfurecido ao lado, contadores e a frase **“A ÁGUA É DE QUIXADÁ!”**.
 
 O Muse **não é chefe e não fere o Pardo**: a fúria dele é cômica, não mecânica. (Uma perseguição de fuga pode ser a Fase 9, se o João quiser.)
 
