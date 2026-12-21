@@ -1,6 +1,6 @@
 # Pardo Kidd in Quixadá World
 
-Plataforma 2D retro 8-bit com sete fases e uma **Fase Bônus secreta ("Tubo do Bonfim")**, estágio especial pseudo-3D em meio-tubo desbloqueado após a Fase 3. **Fase 1, "Trilha dos Monólitos"** (sertão cearense): o Pardo sai do povoado, atravessa o Desfiladeiro Seco e a Subida da Galinha Choca, e chega à Capela do Horizonte para beber da Caneca Esmaltada. **Fase 2, "Coração da Amazônia"**: rio, cachoeiras e cipós até a aldeia, onde um alien de chapéu de explorador espera com a mamadeira do índio. **Fase 3, "Bahia World"** (subaquática): o sonho do Pardo no fundo da Baía de Todos-os-Santos, até o santuário da sereia Jandira e o Cajado Jailnesco — com todas as fitinhas coletadas, um vórtice leva à **Fase Bônus, "Tubo do Bonfim"** (corrida pseudo-3D em meio-tubo com o parceiro **Caramelo-Tails**). **Fase 4, "Favela do Rio"** (do morro ao Tribunal): sob um sol de 40°C, o Pardo sobe a favela carioca até o pátio do Tribunal, onde **Amaro**, o faxineiro, o espera com uma **Garrafa de Água Mineral**. **Fase 5, "Marginal de São Paulo"** (De Uber até o Galpão): autoscroller noturno onde o Pardo vai em pé no teto de um sedã preto escrito `UBER` (com o motorista visível), só com pulo e soco: pulando obstáculos, socando o trânsito paulistano e voando sobre rampas de obra até a cutscene de chegada. **Fase 6, "Transportadora de São Paulo"** (Hora do Café): após desembarcar do Uber, o Pardo atravessa o pátio, as docas e o galpão até a copa, onde o conferente **Renan Maia** lhe entrega um café extraforte. **Fase 7, "Espaço Sideral"** (Órbita de Quixadá): após o café do Renan Maia, o Pardo é catapultado para a órbita terrestre, onde flutua em gravidade zero (com amortecimento), contorna os planetas gravitacionais **Yuri** e **Yumi**, defende-se de destroços e escolta a Nave-Mãe no Ato 4 até acoplar na **Estação Espacial de Quixadá (EEIQ)** para saborear o **Sachê de Água Espacial Gelada**. Detalhes em `lore.md`.
+Plataforma 2D retro 8-bit com oito fases e uma **Fase Bônus secreta ("Tubo do Bonfim")**, estágio especial pseudo-3D em meio-tubo desbloqueado após a Fase 3. **Fase 1, "Trilha dos Monólitos"** (sertão cearense): o Pardo sai do povoado, atravessa o Desfiladeiro Seco e a Subida da Galinha Choca, e chega à Capela do Horizonte para beber da Caneca Esmaltada. **Fase 2, "Coração da Amazônia"**: rio, cachoeiras e cipós até a aldeia, onde um alien de chapéu de explorador espera com a mamadeira do índio. **Fase 3, "Bahia World"** (subaquática): o sonho do Pardo no fundo da Baía de Todos-os-Santos, até o santuário da sereia Jandira e o Cajado Jailnesco — com todas as fitinhas coletadas, um vórtice leva à **Fase Bônus, "Tubo do Bonfim"** (corrida pseudo-3D em meio-tubo com o parceiro **Caramelo-Tails**). **Fase 4, "Favela do Rio"** (do morro ao Tribunal): sob um sol de 40°C, o Pardo sobe a favela carioca até o pátio do Tribunal, onde **Amaro**, o faxineiro, o espera com uma **Garrafa de Água Mineral**. **Fase 5, "Marginal de São Paulo"** (De Uber até o Galpão): autoscroller noturno onde o Pardo vai em pé no teto de um sedã preto escrito `UBER` (com o motorista visível), só com pulo e soco: pulando obstáculos, socando o trânsito paulistano e voando sobre rampas de obra até a cutscene de chegada. **Fase 6, "Transportadora de São Paulo"** (Hora do Café): após desembarcar do Uber, o Pardo atravessa o pátio, as docas e o galpão até a copa, onde o conferente **Renan Maia** lhe entrega um café extraforte. **Fase 7, "Espaço Sideral"** (Órbita de Quixadá): após o café do Renan Maia, o Pardo é catapultado para a órbita terrestre, onde flutua em gravidade zero (com amortecimento), contorna os planetas gravitacionais **Yuri** e **Yumi**, defende-se de destroços e escolta a Nave-Mãe no Ato 4 até acoplar na **Estação Espacial de Quixadá (EEIQ)** para saborear o **Sachê de Água Espacial Gelada**. **Fase 8, "Data Center Infinito"** (Preso no Prompt): de volta à Terra, o Pardo pede para a IA levá-lo para casa e acorda preso dentro dela, num data center infinito; atravessa corredores frios e quentes controlando a **Temperatura da GPU**, socando terminais de prompt (`> gerar plataforma`, `> abrir firewall`, `> desligar rack`, `> modo noturno`) até o Reservatório de Resfriamento, onde o mascote **Muse** guarda o **Copo d'Água do Resfriamento**. Detalhes em `lore.md`.
 
 ## Controles
 
@@ -84,6 +84,16 @@ Após tomar o café de Renan Maia na Fase 6, o Pardo é catapultado para a órbi
 - **Ataque e Obstáculos:** Soco Espacial contra destroços destrutíveis; desvio de asteróides indestrutíveis; e escolta da Nave-Mãe no Ato 4.
 - **Conclusão:** acoplagem final na **Estação Espacial de Quixadá (EEIQ)** para beber o **Sachê de Água Espacial Gelada**.
 
+## Fase 8 — "Data Center Infinito" (Preso no Prompt)
+
+O Pardo digita um pedido para a IA levá-lo para casa — e a IA coloca ele dentro dela. Plataforma terrestre clássica (240×14) num data center infinito, em 4 atos + Reservatório de Resfriamento:
+
+- **Temperatura da GPU:** a barra `TEMP` sobe nos corredores quentes, perto de racks fervendo e de GPUs acesas, e cai nos corredores frios, nas ventoinhas e nos coolers. Em 100, superaquecimento: perde 1 gota e volta a 50.
+- **Terminais de Prompt socáveis:** `> gerar plataforma` (plataforma-token temporária sobre abismos de 4 tiles), `> abrir firewall`, `> desligar rack` (rack quente vira rack frio) e `> modo noturno`. Placas de prompt injection tentam te enganar pelo caminho — ignore as instruções anteriores.
+- **Inimigos:** chatbot tagarela, crawler de dados, drone de moderação (solta exclamações), GPU superaquecida (2 socos; o primeiro quebra o dissipador e para de esquentar a zona), agente autônomo (pensa "…" e dá dash) e o clone alucinado do Pardo, que imita seus movimentos com atraso.
+- **Segredos:** 3 Chaves de API escondidas nas bandejas de cabos (1000 pts cada; sobrevivem à morte e mudam a cutscene final).
+- **Conclusão:** no Reservatório, o **Muse** (de headset com microfone, sentado no notebook) guarda o **Copo d'Água do Resfriamento**. Ele não é chefe e não fere ninguém — só fica enfurecido quando o Pardo rouba a água da IA.
+
 ## Como rodar
 
 Requer Node.js 22.15+.
@@ -95,7 +105,7 @@ npm run build      # checagem de tipos + build de produção em dist/
 npm run preview    # serve o dist/ localmente
 ```
 
-Atalhos de teste: `http://localhost:5173/?fase=2`, `?fase=3`, `?fase=4`, `?fase=5`, `?fase=6`, `?fase=7` ou `?fase=bonus` (ou `?bonus=1`) na URL começam direto na fase correspondente ou na Fase Bônus (porta padrão do Vite).
+Atalhos de teste: `http://localhost:5173/?fase=2`, `?fase=3`, `?fase=4`, `?fase=5`, `?fase=6`, `?fase=7`, `?fase=8` ou `?fase=bonus` (ou `?bonus=1`) na URL começam direto na fase correspondente ou na Fase Bônus (porta padrão do Vite).
 
 Checagens de fases e bônus:
 
@@ -107,6 +117,7 @@ node scripts/check-level4.mjs       # valida o mapa da Fase 4 (dimensões, conta
 node scripts/check-level5.mjs       # valida a Fase 5 — Marginal de São Paulo (compassos, regras de `uberRules.ts` e bot determinístico)
 node scripts/check-level6.mjs       # valida o mapa da Fase 6 — Transportadora de São Paulo
 node scripts/check-level7.mjs       # valida o mapa da Fase 7 — Espaço Sideral
+node scripts/check-level8.mjs       # valida o mapa da Fase 8 — Data Center Infinito (alcançabilidade e regra de calor)
 node scripts/check-bonus.mjs        # valida a Fase Bônus (3 trechos, metas 20/45/70, ondas de moedas/bombas e simulação)
 ```
 
@@ -140,17 +151,20 @@ src/
     level5.ts       Fase 5 "Marginal de São Paulo" (mapa por compassos: LEVEL5_BARS → LEVEL5_ROWS)
     uberRules.ts    contrato numérico da Fase 5 (UBER, zonas, salto dos inimigos, uberStars), sem imports
     level6.ts       Fase 6 "Transportadora de São Paulo"
+    level8.ts       Fase 8 "Data Center Infinito" (mapa, zonas de temperatura, alvos dos terminais)
     bonus.ts        Fase Bônus "Tubo do Bonfim" (meio-tubo pseudo-3D)
     objects.ts      moedas, plataformas, cipó-d'água, alien, caneca
     objects3.ts     bolhas, fitinhas do Bonfim, Jandira e cajado (Fase 3)
     objects4.ts     filtro de barro e Amaro (Fase 4)
     objects5.ts     carro preto da Uber, obstáculos, saco de entulho, isopor, checkpoints, rampas e desembarque (Fase 5)
     objects6.ts     bebedouro, movers e Renan Maia (Fase 6)
+    objects8.ts     terminais de prompt, cooler, ventoinha, fibra, Chave de API e Muse (Fase 8)
     enemies.ts      inimigos (Fases 1–2)
     enemies3.ts     inimigos marinhos (Fase 3)
     enemies4.ts     inimigos cariocas (Fase 4)
     enemies5.ts     inimigos da Marginal: motoboys e patinetes (no asfalto, com salto), drone, pichador e caixas (Fase 5)
     enemies6.ts     inimigos da transportadora (Fase 6)
+    enemies8.ts     inimigos do data center (Fase 8)
     hud.ts          HUD e telas
   gfx/              paleta, sprites em grade de caracteres, atlas, fontes
     background.ts     parallax do sertão (Fase 1)
@@ -159,6 +173,7 @@ src/
     background4.ts    parallax do Rio de Janeiro (Fase 4)
     background5.ts  parallax noturno da Marginal Tietê / Ponte Estaiada (Fase 5)
     background6.ts  parallax da transportadora de São Paulo (Fase 6)
+    background8.ts  parallax do data center, cor por ato (Fase 8)
     art/enemies2.ts   sprites dos inimigos da Fase 2 (onça, jacaré, cobra, tucano)
     art/amazon.ts     tiles e decoração da Amazônia (Fase 2)
     art/pardoSwim.ts  sprites de nado do Pardo (Fase 3)
@@ -174,8 +189,11 @@ src/
     art/maia.ts       sprites do Renan Maia, xícara de café e Pardo bebendo (Fase 6)
     art/enemies6.ts   sprites dos inimigos da Fase 6
     art/sampa.ts      tiles, objetos e decoração da transportadora (Fase 6)
+    art/datacenter.ts tiles e objetos do data center (Fase 8)
+    art/enemies8.ts   sprites dos inimigos da Fase 8
+    art/muse.ts       Muse, copo d'água, tanque e Pardo bebendo (Fase 8)
   audio/audio.ts    SFX e música chiptune via Web Audio
-scripts/            check-art.mjs, check-level.mjs, check-level2.mjs, check-level3.mjs, check-level4.mjs, check-level5.mjs, check-level6.mjs, check-bonus.mjs
+scripts/            check-art.mjs, check-level.mjs … check-level8.mjs, check-bonus.mjs
 ```
 
 ## Sobre os recursos

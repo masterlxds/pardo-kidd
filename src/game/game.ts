@@ -50,6 +50,8 @@ import { createRioBackground } from '../gfx/background4';
 import { createSampaBackground } from '../gfx/background6';
 import { createUberBackground } from '../gfx/background5';
 import { createSpaceBackground } from '../gfx/background7';
+import { createDatacenterBackground } from '../gfx/background8';
+import { Tile } from '../core/types';
 import { createAtlas } from '../gfx/atlas';
 import { createAudio } from '../audio/audio';
 import { drawText } from '../gfx/font';
@@ -65,7 +67,7 @@ const CAM_ANCHOR_Y = 0.58;
 /** Entidades além desta distância da câmera não são atualizadas. */
 const ACTIVE_MARGIN = VIEW_W * 1.5;
 /** Objetivos da fase: continuam animando (entrega/bebida) durante a cena 'winning'. */
-const GOAL_KINDS: ReadonlySet<string> = new Set(['mug', 'goal', 'staff', 'amaro', 'uber_goal', 'maia', 'eeiq_station']);
+const GOAL_KINDS: ReadonlySet<string> = new Set(['mug', 'goal', 'staff', 'amaro', 'uber_goal', 'maia', 'eeiq_station', 'muse_goal']);
 /**
  * Entidades presas ao Pardo ou à tela nos autoscrollers (Fase 5 e Fase 7): SEMPRE atualizadas e desenhadas, sem
  * culling por distância (issue #10: o carro recriado longe da câmera congelava e sumia).
@@ -171,6 +173,11 @@ export class GameWorld implements World {
   /** fitinhas da fase atual, na ordem de criação, e os índices já coletados (sobrevivem à morte) */
   private ribbonEntities: Entity[] = [];
   private collectedRibbons = new Set<number>();
+  /** Chaves de API da Fase 8, idem (sobrevivem à morte) */
+  private apiKeyEntities: Entity[] = [];
+  private collectedApiKeys = new Set<number>();
+  /** temporizador do bipe de alerta térmico (Fase 8) */
+  private thermalWarnT = 0;
   private lastPunchId = -1;
   private punchedEntities = new Set<Entity>();
   /** o soco atual (punchId) já acertou um tile: no máximo um tile por soco, mesmo com a caixa ativa por vários quadros */
@@ -219,6 +226,10 @@ export class GameWorld implements World {
       maxAir: MAX_AIR,
       ribbons: 0,
       ribbonsTotal: 0,
+      temperature: 20,
+      apiKeys: 0,
+      apiKeysTotal: 0,
+      darkTime: 0,
       difficulty: 'normal',
       bonus: {
         active: false,
@@ -378,6 +389,15 @@ export class GameWorld implements World {
       this.setScene('winning');
       return;
     }
+    if (goal && goal.kind === 'muse_goal') {
+      // Reservatório (Fase 8): o Pardo pega o copo e para entre o tanque e o Muse, olhando para ele;
+      // a cutscene (falas + gole) é sincronizada entre objects8 e o item 'cup' do player
+      this.player.startDrink(goal.x + goal.w + 6, 'cup', 1);
+      this.audio.stopMusic();
+      this.audio.play('muse_alarm');
+      this.setScene('winning');
+      return;
+    }
     if (goal && goal.kind === 'maia') {
       // Renan Maia entrega o café: ele sempre encara a esquerda (de onde o Pardo vem), então o Pardo
       // para à esquerda dele, ao alcance do braço estendido, e olha para ele
@@ -415,6 +435,18 @@ export class GameWorld implements World {
     });
     if (best >= 0) this.collectedRibbons.add(best);
     this.state.ribbons = this.collectedRibbons.size;
+  }
+
+  addApiKey(): void {
+    const px = this.player.centerX, py = this.player.y + this.player.h / 2;
+    let best = -1, bestD = Infinity;
+    this.apiKeyEntities.forEach((e, i) => {
+      if (this.collectedApiKeys.has(i)) return;
+      const d = Math.hypot(e.x + e.w / 2 - px, e.y + e.h / 2 - py);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    if (best >= 0) this.collectedApiKeys.add(best);
+    this.state.apiKeys = this.collectedApiKeys.size;
   }
 
   private setDifficulty(d: Difficulty): void {
@@ -542,6 +574,9 @@ export class GameWorld implements World {
     this.checkpoint = -1;
     this.time = 0;
     this.collectedRibbons.clear(); // fase nova (ou jogo novo): fitinhas voltam
+    this.collectedApiKeys.clear(); // idem Chaves de API
+    st.temperature = 20;
+    st.darkTime = 0;
     this.respawnAt(this.level.playerSpawn.x, this.level.playerSpawn.y);
     this.syncSpaceBodyClass();
   }
@@ -550,7 +585,9 @@ export class GameWorld implements World {
     let bg = this.backgrounds.get(theme);
     if (!bg) {
       bg =
-        theme === 'space'
+        theme === 'datacenter'
+          ? createDatacenterBackground()
+          : theme === 'space'
           ? createSpaceBackground()
           : theme === 'uber'
             ? createUberBackground()
@@ -583,6 +620,9 @@ export class GameWorld implements World {
     if (this.level.autoscroll) this.prepareRide();
     this.state.hydration = this.state.maxHydration;
     this.state.air = this.state.maxAir;
+    this.state.temperature = 20; // Fase 8: renasce resfriado
+    this.state.darkTime = 0;
+    this.thermalWarnT = 0;
     this.lastCountdown = 0;
     this.particles.length = 0;
     this.popups.length = 0;
@@ -663,15 +703,22 @@ export class GameWorld implements World {
     this.pending.length = 0;
     // fitinhas já coletadas continuam coletadas após morrer (a ordem de criação é estável → índice = identidade)
     this.ribbonEntities = [];
+    this.apiKeyEntities = [];
     for (const e of this.level.createEntities()) {
       if (e.kind === 'ribbon') {
         const i = this.ribbonEntities.push(e) - 1;
         if (this.collectedRibbons.has(i)) continue;
       }
+      if (e.kind === 'api_key') {
+        const i = this.apiKeyEntities.push(e) - 1;
+        if (this.collectedApiKeys.has(i)) continue;
+      }
       this.entities.push(e);
     }
     this.state.ribbons = this.collectedRibbons.size;
     this.state.ribbonsTotal = this.ribbonEntities.length;
+    this.state.apiKeys = this.collectedApiKeys.size;
+    this.state.apiKeysTotal = this.apiKeyEntities.length;
   }
 
   private toggleMute(): void {
@@ -798,6 +845,7 @@ export class GameWorld implements World {
         st.elapsed += dt;
         this.stepPlaying(dt);
         this.updateAir(dt);
+        this.updateTemperature(dt);
         if (this.player.dead && st.scene === 'playing') {
           st.lives = Math.max(0, st.lives - 1);
           this.audio.stopMusic();
@@ -1005,6 +1053,57 @@ export class GameWorld implements World {
       }
     } else {
       this.lastCountdown = 0;
+    }
+  }
+
+  /**
+   * Temperatura da GPU (só Fase 8): zonas do mapa + proximidade de racks/GPU.
+   * Em 100: superaquecimento — perde 1 gota, volta a 50 (invulnerabilidade do hurt cobre o respiro).
+   */
+  private updateTemperature(dt: number): void {
+    const st = this.state;
+    if (!this.level.datacenter || st.scene !== 'playing' || this.player.dead) return;
+    if (st.darkTime > 0) st.darkTime = Math.max(0, st.darkTime - dt);
+    const col = Math.floor(this.player.centerX / TILE);
+    let rate = -4; // resfriamento ambiente fora de zona
+    for (const z of this.level.tempZones ?? []) {
+      if (col >= z.fromCol && col <= z.toCol) rate = z.kind === 'hot' ? z.rate : -z.rate;
+    }
+    // racks vizinhos (raio de 2 tiles) e GPU acesa por perto
+    let nearHot = false;
+    let nearCold = false;
+    const ptx = Math.floor(this.player.centerX / TILE);
+    const pty = Math.floor((this.player.y + this.player.h / 2) / TILE);
+    for (let ty = pty - 2; ty <= pty + 2; ty++) {
+      for (let tx = ptx - 2; tx <= ptx + 2; tx++) {
+        const t = this.level.tileAt(tx, ty);
+        if (t === Tile.HotRack) nearHot = true;
+        else if (t === Tile.ColdRack) nearCold = true;
+      }
+    }
+    if (nearHot) rate += 6;
+    if (nearCold) rate -= 8;
+    for (const e of this.entities) {
+      if (e.kind === 'gpu' && !e.dead && Math.abs(e.x + e.w / 2 - this.player.centerX) <= 5 * TILE) rate += 6;
+    }
+    st.temperature = Math.max(0, Math.min(100, st.temperature + rate * dt));
+    if (st.temperature >= 100) {
+      st.temperature = 50;
+      this.audio.play('thermal_throttle');
+      this.fx('splash', this.player.centerX, this.player.y, 1);
+      this.fx('splash', this.player.centerX, this.player.y, -1);
+      this.shake(2, 0.25);
+      this.player.hurt(this, this.player.centerX + 1, 1);
+      return;
+    }
+    if (st.temperature >= 80) {
+      this.thermalWarnT -= dt;
+      if (this.thermalWarnT <= 0) {
+        this.thermalWarnT = 1;
+        this.audio.play('thermal_warn');
+      }
+    } else {
+      this.thermalWarnT = 0;
     }
   }
 
@@ -1331,6 +1430,12 @@ export class GameWorld implements World {
     ctx.translate(-camX + ox, -camY + oy);
     this.drawPopups(ctx);
     ctx.restore();
+
+    // Fase 8: modo noturno (terminal > modo noturno) — véu escuro, HUD continua legível
+    if (this.level.datacenter && st.darkTime > 0 && (st.scene === 'playing' || st.scene === 'paused')) {
+      ctx.fillStyle = 'rgba(5,2,18,0.55)';
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
 
     switch (st.scene) {
       case 'title':

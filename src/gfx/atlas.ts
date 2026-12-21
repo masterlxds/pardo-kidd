@@ -25,6 +25,9 @@ import { ENEMIES5 } from './art/enemies5';
 import { PARDO_SPACE } from './art/pardoSpace';
 import { SPACE_ART } from './art/space';
 import { ENEMIES7 } from './art/enemies7';
+import { ENEMIES8 } from './art/enemies8';
+import { DATACENTER } from './art/datacenter';
+import { MUSE_ART } from './art/muse';
 
 /** `pad` = margem (px reais) em volta de cada quadro na tira, usada pelo halo de contorno. */
 interface Entry { w: number; h: number; frames: number; pad: number; sheet: HTMLCanvasElement; flipped: HTMLCanvasElement }
@@ -53,7 +56,7 @@ function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingCo
 
 /** Rasteriza toda a arte em texturas offscreen (uma tira horizontal por sprite + versão espelhada). */
 export function createAtlas(): SpriteAtlas {
-  const art: SpriteArt = { ...PARDO, ...ENEMIES, ...WORLD, ...DECOR, ...ENEMIES2, ...AMAZON, ...PARDO_SWIM, ...JANDIRA, ...SEA, ...BAHIA, ...AMARO, ...ENEMIES4, ...RIO, ...MAIA, ...ENEMIES6, ...SAMPA, ...BONUS_ART, ...UBER, ...ENEMIES5, ...PARDO_SPACE, ...SPACE_ART, ...ENEMIES7 };
+  const art: SpriteArt = { ...PARDO, ...ENEMIES, ...WORLD, ...DECOR, ...ENEMIES2, ...AMAZON, ...PARDO_SWIM, ...JANDIRA, ...SEA, ...BAHIA, ...AMARO, ...ENEMIES4, ...RIO, ...MAIA, ...ENEMIES6, ...SAMPA, ...BONUS_ART, ...UBER, ...ENEMIES5, ...PARDO_SPACE, ...SPACE_ART, ...ENEMIES7, ...ENEMIES8, ...DATACENTER, ...MUSE_ART };
   const D = RENDER_SCALE;
   const entries = new Map<string, Entry>();
   const rgb = new Map<string, [number, number, number]>();

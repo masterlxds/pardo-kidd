@@ -31,6 +31,12 @@ import {
   createBeacon, createBeamSatellite, createDebris, createHoloSign, createMothership, createPlanet, createSatellite,
   createSolarWind, createStation, createWaterCapsule,
 } from './objects7';
+import { LEVEL8_PLACAS, LEVEL8_PLATFORM_TARGETS, LEVEL8_ROWS, LEVEL8_TEMP_ZONES } from './level8';
+import { createDatacenterEnemy } from './enemies8';
+import {
+  createApiKey, createCheckpointTerminal, createCooler, createFibraEmissor, createMuseGoal,
+  createPlacaPrompt, createPromptTerminal, createVentoinha,
+} from './objects8';
 
 type SpriteName = keyof typeof SPRITE_SPEC;
 
@@ -58,6 +64,12 @@ export interface LevelDef {
   autoscroll?: boolean;
   /** fase espacial zero-G com autoscroll (Fase 7 — Espaço Sideral) */
   space?: boolean;
+  /** Fase 8: temperatura da GPU + checkpoint terminal (sem bandeira genérica) */
+  datacenter?: boolean;
+  /** Fase 8: zonas de temperatura por faixa de colunas */
+  tempZones?: Level['tempZones'];
+  /** tiles com frame animado pelo tempo (ex.: firewall e racks da Fase 8) */
+  animatedTiles?: TileId[];
   rows: string[];
   movers: Record<string, { range: number; speed: number }>;
   /** caractere → tile */
@@ -159,7 +171,8 @@ export function buildLevel(def: LevelDef): Level {
   };
   const isSolid = (tx: number, ty: number): boolean => {
     const t = tileAt(tx, ty);
-    return t === Tile.GroundTop || t === Tile.Ground || t === Tile.Rock || t === Tile.Block || t === Tile.BlockItem;
+    return t === Tile.GroundTop || t === Tile.Ground || t === Tile.Rock || t === Tile.Block || t === Tile.BlockItem
+      || t === Tile.Firewall || t === Tile.HotRack || t === Tile.ColdRack;
   };
   const isOpen = (t: number): boolean => t === Tile.Empty || t === Tile.Spike;
 
@@ -194,6 +207,8 @@ export function buildLevel(def: LevelDef): Level {
     underwater: def.underwater ?? false,
     autoscroll: def.autoscroll ?? false,
     space: def.space ?? false,
+    datacenter: def.datacenter ?? false,
+    tempZones: def.tempZones,
     cols,
     rows,
     widthPx: cols * TILE,
@@ -232,7 +247,7 @@ export function buildLevel(def: LevelDef): Level {
       const out: Entity[] = [];
       for (const m of markers) {
         if (m.ch === 'P') continue;
-        if (m.ch === 'K' && !def.space) continue;
+        if (m.ch === 'K' && !def.space && !def.datacenter) continue;
         const left = m.col * TILE, top = m.row * TILE;
         const mover = def.movers[`${m.col},${m.row}`] ?? { range: 4, speed: 30 };
         const e = def.marker(m.ch, { left, top, cx: left + TILE / 2, mover });
@@ -277,7 +292,7 @@ export function buildLevel(def: LevelDef): Level {
         sp.draw(ctx, name, 0, px, (d.row + 1) * TILE - h);
       }
       // checkpoints (autoscroller e espaço usam boia/decoração própria, sem bandeira genérica)
-      for (const cp of def.autoscroll || def.space ? [] : cps) {
+      for (const cp of def.autoscroll || def.space || def.datacenter ? [] : cps) {
         const cx = cp.x + PLAYER_W / 2, by = cp.y + PLAYER_H;
         if (cx < camX - 16 || cx > camX + VIEW_W + 16) continue;
         const reached = world.player.x >= cp.x - 4;
@@ -308,6 +323,7 @@ export function buildLevel(def: LevelDef): Level {
           if (!name) continue;
           const f = t === Tile.Rock && rockFrame
             ? rockFrame[ty * cols + tx] ?? 0
+            : def.animatedTiles?.includes(t) ? (Math.floor(time * 6) + tx + ty) & 1
             : def.tileVariants.includes(t) ? hash(tx, ty) & 1 : 0;
           sp.draw(ctx, name, f, px, py);
           if (t === Tile.Rock && def.rockEdge && ty > 0 && !isSolid(tx, ty - 1)) {
@@ -659,6 +675,68 @@ export function createLevel7(): Level {
         case 'd': return createDebris(cx, cy);
         case 'v': return createSolarWind(cx, cy);
         case 'N': return createMothership(cx);
+        default: return null;
+      }
+    },
+  });
+}
+
+// ── Fase 8 — Data Center Infinito (Preso no Prompt) ────────────────────────
+export function createLevel8(): Level {
+  return buildLevel({
+    index: 7,
+    name: 'DATA CENTER INFINITO',
+    theme: 'datacenter',
+    datacenter: true,
+    tempZones: LEVEL8_TEMP_ZONES,
+    rows: LEVEL8_ROWS,
+    movers: {},
+    tileChars: {
+      '=': Tile.GroundTop, '#': Tile.Ground, '^': Tile.Spike,
+      'B': Tile.Block, 'T': Tile.BlockItem, '-': Tile.OneWay,
+      'F': Tile.Firewall, 'H': Tile.HotRack, 'R': Tile.ColdRack,
+    },
+    dropBlockChars: '',
+    decor: {},
+    tileSprites: {
+      [Tile.GroundTop]: 'tile_dc_top', [Tile.Ground]: 'tile_dc_ground',
+      [Tile.Spike]: 'tile_dissipador', [Tile.Block]: 'tile_dc_block',
+      [Tile.BlockItem]: 'tile_token_block', [Tile.OneWay]: 'tile_dc_oneway',
+      [Tile.Firewall]: 'firewall', [Tile.HotRack]: 'tile_rack_quente', [Tile.ColdRack]: 'tile_rack',
+    },
+    tileVariants: [Tile.GroundTop, Tile.Ground],
+    animatedTiles: [Tile.Firewall, Tile.HotRack, Tile.ColdRack],
+    terrainOutline: '#0d0a1a',
+    pitColors: ['#2a1a4a', '#1a1030', '#0d0820'],
+    flagColors: ['#c9c1a9', '#4fc65a'],
+    marker(ch, { left, top, cx }) {
+      const foot = top + TILE;
+      const col = Math.round(left / TILE);
+      switch (ch) {
+        case 'm': return createCoin(left + 4, top + 4);
+        case 'c': return createDatacenterEnemy('chatbot', cx, foot);
+        case 'w': return createDatacenterEnemy('crawler', cx, foot);
+        case 'd': return createDatacenterEnemy('moderador', cx, foot);
+        case 'u': return createDatacenterEnemy('gpu', cx, foot);
+        case 'a': return createDatacenterEnemy('agente', cx, foot);
+        case 'l': return createDatacenterEnemy('clone', cx, foot);
+        case 't': {
+          const pitCol = LEVEL8_PLATFORM_TARGETS[col] ?? col + 3;
+          return createPromptTerminal(left - 2, foot - 28, 'platform', { x: pitCol * TILE, y: 166 });
+        }
+        case 'f': return createPromptTerminal(left - 2, foot - 28, 'firewall');
+        case 'r': return createPromptTerminal(left - 2, foot - 28, 'rack');
+        case 'n': return createPromptTerminal(left - 2, foot - 28, 'dark');
+        case 'v': return createVentoinha(cx, foot, 1);
+        case 'V': return createVentoinha(cx, foot, -1);
+        case 'i': return createFibraEmissor(cx, top + TILE / 2, 'down');
+        case 'j': return createFibraEmissor(cx, top + TILE / 2, 'right');
+        case 'o': return createCooler(left, foot - 24, false);
+        case 'O': return createCooler(left, foot - 24, true);
+        case 'k': return createApiKey(cx, top + TILE / 2);
+        case 's': return createPlacaPrompt(left - 4, foot - 20, LEVEL8_PLACAS[col] ?? 0);
+        case 'K': return createCheckpointTerminal(left - 2, foot - 28);
+        case 'G': return createMuseGoal(cx, foot);
         default: return null;
       }
     },

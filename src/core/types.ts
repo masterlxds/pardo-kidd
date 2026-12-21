@@ -31,6 +31,12 @@ export const Tile = {
   OneWay: 7,
   /** água de rio (Fase 2) — não sólida; tocar = afunda e perde vida (como espinho, com splash) */
   Water: 8,
+  /** parede de firewall (Fase 8) — sólida, só abre pelo terminal de prompt */
+  Firewall: 9,
+  /** rack fervendo (Fase 8) — sólido e fonte de calor */
+  HotRack: 10,
+  /** rack frio (Fase 8) — sólido e fonte de resfriamento */
+  ColdRack: 11,
 } as const;
 export type TileId = (typeof Tile)[keyof typeof Tile];
 
@@ -102,6 +108,13 @@ export interface GameState {
   rideHits: number;
   /** Fase 7: mortes gravitacionais (colisão com Yuri/Yumi; zera ao (re)iniciar a fase) */
   gravDeaths: number;
+  /** Fase 8: temperatura da GPU, 0..100 (começa em 20; 100 = superaquecimento, -1 gota) */
+  temperature: number;
+  /** Fase 8: Chaves de API coletadas na fase / total (sobrevivem à morte, como as fitinhas) */
+  apiKeys: number;
+  apiKeysTotal: number;
+  /** Fase 8: segundos restantes do modo noturno (terminal `> modo noturno`) */
+  darkTime: number;
   /** true após digitar a combinação secreta na tela de título (libera acesso ao seletor de fases) */
   levelSelectUnlocked: boolean;
   /** índice (0..LEVEL_SELECT_ENTRIES.length-1) atualmente destacado no seletor de fases */
@@ -111,7 +124,7 @@ export interface GameState {
 export type Difficulty = 'normal' | 'amaro';
 
 /** Tema visual/sonoro de uma fase. */
-export type LevelTheme = 'sertao' | 'amazonia' | 'bahia' | 'rio' | 'uber' | 'sampa' | 'space';
+export type LevelTheme = 'sertao' | 'amazonia' | 'bahia' | 'rio' | 'uber' | 'sampa' | 'space' | 'datacenter';
 export type MusicTrack = LevelTheme | 'bonus';
 
 export type SfxName =
@@ -154,7 +167,15 @@ export type SfxName =
   /** carregamento do laser do satélite de varredura */ | 'laser_charge'
   /** disparo do laser do satélite de varredura */ | 'laser_fire'
   /** disparo de plasma do OVNI */ | 'ufo_zap'
-  /** ricochete metálico em obstáculo rígido */ | 'clang';
+  /** ricochete metálico em obstáculo rígido */ | 'clang'
+  // Fase 8 — Data Center Infinito (Preso no Prompt)
+  /** tecla + confirmação ao executar um prompt */ | 'prompt_exec'
+  /** glitch descendente do firewall desligando */ | 'firewall_down'
+  /** bipe de alerta de temperatura alta */ | 'thermal_warn'
+  /** alarme + vapor do superaquecimento */ | 'thermal_throttle'
+  /** jato de ar frio do cooler */ | 'cooler_burst'
+  /** bolha de chat estourando */ | 'chat_pop'
+  /** sirene curta do Muse na cutscene final */ | 'muse_alarm';
 
 export interface AudioApi {
   /** Chamar no primeiro gesto do usuário (cria/resume o AudioContext). Idempotente. */
@@ -245,7 +266,9 @@ export type EnemyKind = 'calango' | 'carcara' | 'palma' | 'tatu'
   // Fase 6 — Transportadora de São Paulo (src/game/enemies6.ts)
   | 'rato' | 'carregador' | 'empilhadeira' | 'arremessador'
   // Fase 7 — Espaço Sideral (src/game/enemies7.ts)
-  | 'meteor' | 'meteor_fire' | 'comet_ice' | 'ufo' | 'alien_jet' | 'space_mine' | 'plasma_orb';
+  | 'meteor' | 'meteor_fire' | 'comet_ice' | 'ufo' | 'alien_jet' | 'space_mine' | 'plasma_orb'
+  // Fase 8 — Data Center Infinito (src/game/enemies8.ts)
+  | 'chatbot' | 'crawler' | 'moderador' | 'gpu' | 'agente' | 'clone';
 
 export interface Level {
   /** índice (0-based) em LEVELS */
@@ -259,6 +282,10 @@ export interface Level {
   readonly autoscroll?: boolean;
   /** fase espacial zero-G com autoscroll (Fase 7 — Espaço Sideral) */
   readonly space?: boolean;
+  /** Fase 8: barra de Temperatura da GPU ativa */
+  readonly datacenter?: boolean;
+  /** Fase 8: zonas de temperatura por faixa de colunas (taxa em °/s, sinal conforme o tipo) */
+  readonly tempZones?: readonly { fromCol: number; toCol: number; kind: 'hot' | 'cold'; rate: number }[];
   readonly cols: number;
   readonly rows: number;
   readonly widthPx: number;
@@ -309,6 +336,8 @@ export interface World {
   win(): void;
   /** +1 fitinha do Bonfim (state.ribbons). */
   addRibbon(): void;
+  /** +1 Chave de API (state.apiKeys). */
+  addApiKey(): void;
 }
 
 export interface Background {

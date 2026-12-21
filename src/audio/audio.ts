@@ -932,6 +932,66 @@ const SFX: Record<SfxName, (g: Graph, t: number) => void> = {
     osc(g, g.sfx, 'sine', 2310, t, 0.12, 0.12);
     noise(g, g.sfx, t, 0.04, 0.2, 'highpass', 4200);
   },
+  // Fase 8 — Data Center Infinito (Preso no Prompt)
+  // teclas rápidas de terminal + confirmação aguda de prompt executado (~0,4 s)
+  prompt_exec: (g, t) => {
+    const keys = [1250, 1580, 1120, 1740];
+    keys.forEach((f, i) => {
+      const at = t + i * 0.045;
+      osc(g, g.sfx, 'square', f, at, 0.028, 0.11);
+      noise(g, g.sfx, at, 0.022, 0.09, 'highpass', 3600);
+    });
+    osc(g, g.sfx, 'square', 880, t + 0.2, 0.07, 0.17);
+    osc(g, g.sfx, 'square', 1318, t + 0.27, 0.15, 0.18);
+    osc(g, g.sfx, 'sine', 2636, t + 0.27, 0.12, 0.07);
+  },
+  // firewall desligando: glitch descendente em degraus + estática e baque final (~0,55 s)
+  firewall_down: (g, t) => {
+    for (let i = 0; i < 8; i++) {
+      const f = 1680 * 0.76 ** i;
+      osc(g, g.sfx, i % 2 === 0 ? 'square' : 'sawtooth', f, t + i * 0.045, 0.042, 0.15);
+    }
+    noise(g, g.sfx, t, 0.42, 0.22, 'bandpass', 3200, 320, 1.1);
+    noise(g, g.sfx, t + 0.05, 0.3, 0.12, 'highpass', 4200, 900);
+    osc(g, g.sfx, 'triangle', 190, t + 0.37, 0.18, 0.26, 52);
+  },
+  // bipe duplo de alerta de temperatura alta (acima de 90 °)
+  thermal_warn: (g, t) => {
+    for (const dt of [0, 0.16]) {
+      osc(g, g.sfx, 'square', 1175, t + dt, 0.1, 0.16);
+      osc(g, g.sfx, 'sine', 2350, t + dt, 0.08, 0.08);
+    }
+  },
+  // superaquecimento: alarme alternado + jato de vapor escapando (~0,75 s)
+  thermal_throttle: (g, t) => {
+    for (let i = 0; i < 6; i++) {
+      osc(g, g.sfx, 'square', i % 2 === 0 ? 880 : 659, t + i * 0.09, 0.085, 0.17);
+    }
+    noise(g, g.sfx, t + 0.04, 0.68, 0.24, 'bandpass', 1100, 3400, 1.2);
+    noise(g, g.sfx, t + 0.1, 0.55, 0.14, 'highpass', 3200, 5200);
+    osc(g, g.sfx, 'triangle', 220, t, 0.5, 0.2, 74);
+  },
+  // cooler/valve liberando ar frio: jato descendente + sine suave ascendente (~0,55 s)
+  cooler_burst: (g, t) => {
+    noise(g, g.sfx, t, 0.55, 0.3, 'bandpass', 2700, 680, 1.2);
+    noise(g, g.sfx, t, 0.34, 0.16, 'highpass', 4600, 1800);
+    osc(g, g.sfx, 'sine', 392, t, 0.46, 0.13, 784);
+    osc(g, g.sfx, 'sine', 1568, t + 0.34, 0.14, 0.07);
+  },
+  // bolha de chat estourando: sweep rápido de sine + clique curto
+  chat_pop: (g, t) => {
+    osc(g, g.sfx, 'sine', 420, t, 0.075, 0.28, 1020);
+    osc(g, g.sfx, 'sine', 1440, t + 0.055, 0.04, 0.1);
+    noise(g, g.sfx, t + 0.05, 0.025, 0.1, 'highpass', 3800);
+  },
+  // sirene curta do Muse enfurecido na cutscene final: duas notas alternadas (~0,6 s)
+  muse_alarm: (g, t) => {
+    for (let i = 0; i < 6; i++) {
+      const f = i % 2 === 0 ? 740 : 988;
+      osc(g, g.sfx, 'square', f, t + i * 0.1, 0.095, 0.18);
+      osc(g, g.sfx, 'sine', f * 2, t + i * 0.1, 0.08, 0.06);
+    }
+  },
 };
 
 /* ----------------------------------------------------------------------------
@@ -2415,6 +2475,202 @@ function scheduleSpace(g: Graph, step: number, t: number): void {
   }
 }
 
+/* ----------------------------------------------------------------------------
+ * Faixa "Preso no Prompt" — Ré menor (D E F G A Bb C#), 132 BPM, 16 compassos.
+ * Chiptune eletrônico de data center:
+ *  - Parte A (cc. 1–8): Dm Bb F A7 | Dm Bb C A7 — corredores de racks e terminal.
+ *  - Parte B (cc. 9–16): F C Dm A7 | Bb C Dm A7 — melodia mais aguda, "LED" piscando.
+ *  - Baixo pulsante de servidor em oitavas a cada semicolcheia, arpejos de terminal
+ *    em square, bip agudo de LED ocasional e bateria eletrônica simples
+ *    (kick nos 4 tempos, caixa em 2 e 4, hats no contratempo, virada a cada 4 compassos).
+ * ------------------------------------------------------------------------- */
+
+const DC_BPM = 132;
+const DC_STEP = 60 / DC_BPM / 4;
+const DC_BARS = 16;
+const DC_LOOP_STEPS = STEPS_PER_BAR * DC_BARS;
+
+type DcQuality = 'm' | 'M' | '7';
+
+/** Dm Bb F A7 | Dm Bb C A7 || F C Dm A7 | Bb C Dm A7 */
+const DC_CHORDS: readonly (readonly [root: number, q: DcQuality])[] = [
+  [38, 'm'], [34, 'M'], [41, 'M'], [33, '7'],
+  [38, 'm'], [34, 'M'], [36, 'M'], [33, '7'],
+  [41, 'M'], [36, 'M'], [38, 'm'], [33, '7'],
+  [34, 'M'], [36, 'M'], [38, 'm'], [33, '7'],
+];
+
+const DC_MELODY_BARS: readonly (readonly Note[])[] = [
+  // Parte A (cc. 1–8) — entrada no data center, leitura de terminal
+  [[74, 2], [77, 2], [81, 4], [79, 2], [77, 2], [76, 2], [74, 2]],
+  [[74, 4], [70, 2], [74, 2], [77, 4], [76, 2], [74, 2]],
+  [[77, 2], [81, 2], [84, 4], [81, 2], [79, 2], [77, 4]],
+  [[76, 4], [73, 2], [76, 2], [81, 4], [0, 2], [73, 1], [76, 1]],
+  [[81, 2], [79, 1], [77, 1], [76, 2], [74, 2], [77, 4], [76, 2], [74, 2]],
+  [[70, 2], [74, 2], [77, 4], [86, 2], [84, 2], [82, 4]],
+  [[84, 4], [79, 2], [76, 2], [79, 4], [81, 2], [79, 2]],
+  [[81, 6], [79, 2], [76, 4], [0, 2], [73, 1], [76, 1]],
+  // Parte B (cc. 9–16) — mais aguda e urgente, como alarme de rack
+  [[81, 2], [84, 2], [89, 4], [88, 2], [84, 2], [81, 4]],
+  [[79, 2], [84, 2], [88, 4], [86, 2], [84, 2], [79, 4]],
+  [[86, 4], [84, 2], [82, 2], [81, 4], [77, 2], [74, 2]],
+  [[85, 4], [88, 2], [81, 2], [79, 4], [76, 2], [73, 2]],
+  [[82, 2], [86, 2], [89, 4], [88, 2], [86, 2], [82, 4]],
+  [[88, 2], [86, 2], [84, 4], [79, 4], [81, 2], [79, 2]],
+  [[86, 2], [89, 2], [88, 4], [86, 2], [82, 2], [81, 4]],
+  [[79, 2], [76, 2], [73, 4], [76, 2], [81, 2], [0, 2], [73, 1], [76, 1]],
+];
+
+/** Baixo de servidor: oitavas alternadas sem parar, com quinta de respiro no fim do compasso. */
+const DC_BASS_INTERVALS: readonly number[] = [
+  0, 12, 0, 12, 0, 12, 0, 12,
+  0, 12, 0, 12, 0, 12, 7, 12,
+];
+
+/** Arpejo de terminal (square curto) por qualidade harmônica, sobe e desce. */
+const DC_ARP_PATTERNS: Record<DcQuality, readonly number[]> = {
+  m: [0, 3, 7, 12, 15, 12, 7, 3],
+  M: [0, 4, 7, 12, 16, 12, 7, 4],
+  '7': [0, 4, 7, 10, 16, 10, 7, 4],
+};
+
+/** Tons eletrônicos descendentes da virada a cada 4 compassos (passos 12..15). */
+const DC_FILL_TOMS: readonly number[] = [380, 290, 210, 145];
+
+const DC_MELODY: (Note | undefined)[] = new Array<Note | undefined>(DC_LOOP_STEPS).fill(undefined);
+{
+  let pos = 0;
+  for (const bar of DC_MELODY_BARS) {
+    for (const [midi, steps] of bar) {
+      if (midi > 0) DC_MELODY[pos] = [midi, steps];
+      pos += steps;
+    }
+  }
+}
+
+function dcBass(g: Graph, midi: number, t: number, accent: boolean): void {
+  const f = midiToHz(midi);
+  const dur = DC_STEP * 0.82;
+  osc(g, g.music, 'triangle', f, t, dur, accent ? 0.4 : 0.3);
+
+  const o = g.ctx.createOscillator();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(f, t);
+  const lp = g.ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.Q.value = 2.2;
+  lp.frequency.setValueAtTime(accent ? 1150 : 850, t);
+  lp.frequency.exponentialRampToValueAtTime(220, t + dur);
+  const amp = g.ctx.createGain();
+  envelope(amp, t, accent ? 0.15 : 0.1, dur);
+  o.connect(lp);
+  lp.connect(amp);
+  amp.connect(g.music);
+  o.start(t);
+  o.stop(t + dur + 0.02);
+}
+
+function dcArp(g: Graph, midi: number, t: number, peak: number): void {
+  osc(g, g.music, 'square', midiToHz(midi), t, DC_STEP * 0.55, peak);
+}
+
+/** Bip agudo de LED de rack: sine pura bem alta, curta e rara. */
+function dcLed(g: Graph, midi: number, t: number): void {
+  const f = midiToHz(midi);
+  osc(g, g.music, 'sine', f, t, 0.055, 0.055);
+  osc(g, g.music, 'sine', f * 2, t, 0.035, 0.018);
+}
+
+function dcKick(g: Graph, t: number, level: number): void {
+  osc(g, g.music, 'sine', 145, t, 0.14, 0.52 * level, 42);
+  osc(g, g.music, 'triangle', 240, t, 0.03, 0.15 * level, 70);
+}
+
+function dcSnare(g: Graph, t: number, level: number): void {
+  osc(g, g.music, 'triangle', 210, t, 0.07, 0.18 * level, 105);
+  noise(g, g.music, t, 0.12, 0.22 * level, 'bandpass', 1900, 850, 0.9);
+  noise(g, g.music, t, 0.045, 0.11 * level, 'highpass', 4600);
+}
+
+function dcHat(g: Graph, t: number, open: boolean, peak: number): void {
+  noise(g, g.music, t, open ? 0.055 : 0.022, peak, 'highpass', open ? 7600 : 8600);
+}
+
+function dcTom(g: Graph, t: number, f0: number): void {
+  osc(g, g.music, 'triangle', f0, t, 0.1, 0.34, f0 * 0.48);
+  osc(g, g.music, 'square', f0, t, 0.05, 0.08, f0 * 0.5);
+}
+
+function dcLead(g: Graph, midi: number, t: number, steps: number, partB: boolean): void {
+  const dur = steps * DC_STEP;
+  const f = midiToHz(midi);
+  const o = g.ctx.createOscillator();
+  o.setPeriodicWave(g.pulse);
+  o.frequency.setValueAtTime(f, t);
+
+  if (steps >= 4) {
+    const lfo = g.ctx.createOscillator();
+    lfo.frequency.value = 6.2;
+    const d = g.ctx.createGain();
+    d.gain.value = f * 0.008;
+    lfo.connect(d);
+    d.connect(o.frequency);
+    lfo.start(t);
+    lfo.stop(t + dur + 0.02);
+  }
+
+  const amp = g.ctx.createGain();
+  const peak = partB ? 0.21 : 0.19;
+  amp.gain.setValueAtTime(FLOOR, t);
+  amp.gain.exponentialRampToValueAtTime(peak, t + ATTACK);
+  amp.gain.exponentialRampToValueAtTime(peak * 0.62, t + dur * 0.72);
+  amp.gain.exponentialRampToValueAtTime(FLOOR, t + dur * 0.95);
+  o.connect(amp);
+  amp.connect(g.music);
+  o.start(t);
+  o.stop(t + dur + 0.02);
+
+  // corpo de terminal: square uma oitava abaixo, bem mais baixo
+  osc(g, g.music, 'square', f / 2, t, dur * 0.85, 0.05);
+}
+
+function scheduleDatacenter(g: Graph, step: number, t: number): void {
+  const bar = Math.floor(step / STEPS_PER_BAR);
+  const s = step % STEPS_PER_BAR;
+  const [root, q] = DC_CHORDS[bar % DC_CHORDS.length] ?? [38, 'm'];
+  const isPartB = bar >= 8;
+  const isFillBar = bar % 4 === 3;
+
+  // 1. Baixo pulsante de servidor em oitavas
+  dcBass(g, root + (DC_BASS_INTERVALS[s] ?? 0), t, s % 4 === 0);
+
+  // 2. Arpejo de terminal em square (segundo plano)
+  const arpOffsets = DC_ARP_PATTERNS[q];
+  dcArp(g, root + 24 + (arpOffsets[s % arpOffsets.length] ?? 0), t, isPartB ? 0.045 : 0.038);
+
+  // 3. Bip de LED ocasional, fora do caminho da melodia
+  if ((bar % 4 === 1 && s === 6) || (bar % 4 === 3 && s === 10)) {
+    dcLed(g, root + 48, t);
+  }
+
+  // 4. Bateria eletrônica simples + virada a cada 4 compassos
+  if (isFillBar && s >= 12) {
+    if (s === 12) dcSnare(g, t, 0.9);
+    dcTom(g, t, DC_FILL_TOMS[s - 12] ?? 145);
+  } else {
+    if (s === 0 || s === 4 || s === 8 || s === 12) dcKick(g, t, 1.0);
+    if (s === 4 || s === 12) dcSnare(g, t, 1.0);
+
+    if (s % 4 === 2) dcHat(g, t, true, 0.065);
+    else if (s % 2 === 0) dcHat(g, t, false, 0.036);
+    else if (isPartB) dcHat(g, t, false, 0.02);
+  }
+
+  // 5. Melodia em pulso 25%
+  const note = DC_MELODY[step];
+  if (note) dcLead(g, note[0], t, note[1], isPartB);
+}
+
 interface Track {
   readonly stepDur: number;
   readonly loopSteps: number;
@@ -2430,6 +2686,7 @@ const TRACKS: Record<MusicTrack, Track> = {
   sampa: { stepDur: SAMPA_STEP, loopSteps: SAMPA_LOOP_STEPS, scheduleStep: scheduleSampa },
   bonus: { stepDur: BONUS_STEP, loopSteps: BONUS_LOOP_STEPS, scheduleStep: scheduleBonus },
   space: { stepDur: SPACE_STEP, loopSteps: SPACE_LOOP_STEPS, scheduleStep: scheduleSpace },
+  datacenter: { stepDur: DC_STEP, loopSteps: DC_LOOP_STEPS, scheduleStep: scheduleDatacenter },
 };
 
 function makeNoise(ctx: AudioContext): AudioBuffer {

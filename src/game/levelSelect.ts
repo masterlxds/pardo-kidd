@@ -18,7 +18,7 @@ export interface LevelSelectEntry {
   readonly label: string;
   /** cor de destaque do selo (identidade da fase) */
   readonly color: string;
-  /** índice em LEVELS (0..6) ou 'bonus' para a Fase Bônus */
+  /** índice em LEVELS (0..7) ou 'bonus' para a Fase Bônus */
   readonly target: number | 'bonus';
 }
 
@@ -30,6 +30,7 @@ export const LEVEL_SELECT_ENTRIES: readonly LevelSelectEntry[] = [
   { code: '05', label: 'MARGINAL DE SÃO PAULO', color: P.B, target: 4 },
   { code: '06', label: 'TRANSPORTADORA DE SP', color: P.Y, target: 5 },
   { code: '07', label: 'ESPAÇO SIDERAL', color: P.D, target: 6 },
+  { code: '08', label: 'DATA CENTER INFINITO', color: P.X, target: 7 },
   { code: 'BN', label: 'BÔNUS - TUBO DO BONFIM', color: P.c, target: 'bonus' },
 ];
 
@@ -39,7 +40,7 @@ export const LEVEL_SELECT_ENTRIES: readonly LevelSelectEntry[] = [
 export const LS_LIST_X = 18;
 export const LS_LIST_W = 284;
 export const LS_LIST_Y = 29;
-export const LS_ROW_H = 14;
+export const LS_ROW_H = 12;
 
 /** Botões de dificuldade na barra inferior do Level Select. */
 export const LS_DIFF_Y = 146;
