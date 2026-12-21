@@ -79,6 +79,33 @@ export function drawHud(ctx: CanvasRenderingContext2D, world: World): void {
     drawText(ctx, pad6(st.score), VIEW_W - 4, 3, { ...o, color: P.w, align: 'right' });
     if (st.scene === 'playing') drawAirAlert(ctx, world);
   }
+  if (world.level.datacenter) {
+    // Temperatura da GPU + Chaves de API (só Fase 8)
+    const temp = Math.max(0, Math.min(100, st.temperature));
+    drawText(ctx, 'TEMP', 124, 3, { ...o, color: temp >= 80 ? P.r : P.c });
+    const bx = 150, bw = 62;
+    ctx.fillStyle = P.k;
+    ctx.fillRect(bx - 1, 2, bw + 2, 8);
+    ctx.fillStyle = '#2a1a3a';
+    ctx.fillRect(bx, 3, bw, 6);
+    const fill = Math.round((temp / 100) * bw);
+    ctx.fillStyle = temp >= 80 ? (blink(st.sceneTime, 0.18) ? P.r : P.R) : temp >= 55 ? P.O : temp >= 35 ? P.Y : P.C;
+    if (fill > 0) ctx.fillRect(bx, 3, fill, 6);
+    spr(ctx, world, 'icon_key', 0, 220, 2);
+    drawText(ctx, `${st.apiKeys}/${st.apiKeysTotal}`, 230, 3, { ...o, color: P.a });
+    if (temp >= 80 && st.scene === 'playing') {
+      // vinheta de calor pulsante
+      const a = 0.1 + 0.1 * Math.abs(Math.sin(st.sceneTime * 6));
+      const g = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, 70, VIEW_W / 2, VIEW_H / 2, 190);
+      g.addColorStop(0, 'rgba(180,40,10,0)');
+      g.addColorStop(1, `rgba(180,40,10,${a.toFixed(3)})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      if (blink(st.sceneTime, 0.3)) {
+        drawText(ctx, 'SUPERAQUECENDO!', 160, 15, { color: P.r, align: 'center', shadow: P.k });
+      }
+    }
+  }
   if (world.level.theme === 'uber' && st.scene === 'playing') {
     // nota atual da corrida: 5 − gotas perdidas (mín. 1), discreta no centro da barra
     const stars = uberStars(st.rideHits);
@@ -206,7 +233,8 @@ export function drawTitle(ctx: CanvasRenderingContext2D, world: World): void {
     faseParam === '4' ||
     faseParam === '5' ||
     faseParam === '6' ||
-    faseParam === '7'
+    faseParam === '7' ||
+    faseParam === '8'
   ) {
     drawText(ctx, 'MODO TESTE:', 5, 149, { color: P.G });
     drawText(ctx, `FASE ${faseParam}`, 5, 157, { color: P.G });
@@ -223,7 +251,7 @@ export function drawTitle(ctx: CanvasRenderingContext2D, world: World): void {
   }
 }
 
-/** Tela secreta de seleção de fases (7 fases + Fase Bônus + dificuldade). */
+/** Tela secreta de seleção de fases (8 fases + Fase Bônus + dificuldade). */
 export function drawLevelSelect(ctx: CanvasRenderingContext2D, world: World): void {
   const st = world.state;
   const t = st.sceneTime;
@@ -257,7 +285,7 @@ export function drawLevelSelect(ctx: CanvasRenderingContext2D, world: World): vo
   ctx.fillStyle = P.B;
   ctx.fillRect(12, 25, 296, 1);
 
-  // lista das 7 fases + Fase Bônus
+  // lista das 8 fases + Fase Bônus
   const cursor = st.levelSelectCursor;
   LEVEL_SELECT_ENTRIES.forEach((entry, i) => {
     const ry = LS_LIST_Y + i * LS_ROW_H;
@@ -374,17 +402,18 @@ export function drawIntro(ctx: CanvasRenderingContext2D, world: World): void {
   const uber = world.level.theme === 'uber';
   const sampa = world.level.theme === 'sampa';
   const space = world.level.theme === 'space';
+  const dc = world.level.theme === 'datacenter';
 
   // cores por tema
-  const veilRgb = space ? '4,8,24' : sampa ? '14,18,28' : uber ? '8,12,28' : rio ? '36,18,12' : bahia ? '4,18,40' : amazon ? '10,26,12' : '26,20,35';
-  const panelBg = space ? '#dce8f8' : sampa ? '#d3d8de' : uber ? '#dce4f2' : rio ? '#fff3c4' : bahia ? '#bfe9f5' : amazon ? '#d4efb8' : P.p;
-  const grid = space ? 'rgba(47,155,224,0.25)' : sampa ? 'rgba(60,70,90,0.25)' : uber ? 'rgba(36,65,143,0.24)' : rio ? 'rgba(181,83,42,0.28)' : bahia ? 'rgba(36,65,143,0.25)' : amazon ? 'rgba(47,107,30,0.3)' : 'rgba(201,120,46,0.35)';
-  const border = space ? P.D : sampa ? P.K : uber ? P.D : rio ? P.t : bahia ? P.B : amazon ? P.d : P.T;
-  const titleCol = space ? P.D : sampa ? P.K : uber ? P.D : rio ? P.B : bahia ? P.B : amazon ? P.d : P.t;
-  const titleSh = space ? P.c : sampa ? P.y : uber ? P['8'] : rio ? P.c : bahia ? P.c : amazon ? P.j : P.T;
-  const nameCol = space ? P.B : sampa ? P.D : uber ? P.k : rio ? P.r : bahia ? P.C : amazon ? P.E : P.r;
-  const nameSh = space ? P.c : sampa ? P.y : uber ? P.c : rio ? P.k : bahia ? P.B : amazon ? P.J : P.R;
-  const divider = space ? P.C : sampa ? P.Y : uber ? P['8'] : rio ? P.t : bahia ? P.C : amazon ? P.I : P.O;
+  const veilRgb = dc ? '10,6,26' : space ? '4,8,24' : sampa ? '14,18,28' : uber ? '8,12,28' : rio ? '36,18,12' : bahia ? '4,18,40' : amazon ? '10,26,12' : '26,20,35';
+  const panelBg = dc ? '#e4dcf8' : space ? '#dce8f8' : sampa ? '#d3d8de' : uber ? '#dce4f2' : rio ? '#fff3c4' : bahia ? '#bfe9f5' : amazon ? '#d4efb8' : P.p;
+  const grid = dc ? 'rgba(106,63,160,0.28)' : space ? 'rgba(47,155,224,0.25)' : sampa ? 'rgba(60,70,90,0.25)' : uber ? 'rgba(36,65,143,0.24)' : rio ? 'rgba(181,83,42,0.28)' : bahia ? 'rgba(36,65,143,0.25)' : amazon ? 'rgba(47,107,30,0.3)' : 'rgba(201,120,46,0.35)';
+  const border = dc ? P.X : space ? P.D : sampa ? P.K : uber ? P.D : rio ? P.t : bahia ? P.B : amazon ? P.d : P.T;
+  const titleCol = dc ? P.X : space ? P.D : sampa ? P.K : uber ? P.D : rio ? P.B : bahia ? P.B : amazon ? P.d : P.t;
+  const titleSh = dc ? P['*'] : space ? P.c : sampa ? P.y : uber ? P['8'] : rio ? P.c : bahia ? P.c : amazon ? P.j : P.T;
+  const nameCol = dc ? P.B : space ? P.B : sampa ? P.D : uber ? P.k : rio ? P.r : bahia ? P.C : amazon ? P.E : P.r;
+  const nameSh = dc ? P.c : space ? P.c : sampa ? P.y : uber ? P.c : rio ? P.k : bahia ? P.B : amazon ? P.J : P.R;
+  const divider = dc ? P.Z : space ? P.C : sampa ? P.Y : uber ? P['8'] : rio ? P.t : bahia ? P.C : amazon ? P.I : P.O;
 
   // entrada: desliza de cima nos primeiros 0.4s; véu surge junto
   const ease = Math.min(1, t / 0.4);
@@ -420,7 +449,9 @@ export function drawIntro(ctx: CanvasRenderingContext2D, world: World): void {
     drawText(ctx, line, cx, y, { scale: name.scale, color: nameCol, align: 'center', shadow: nameSh });
   });
 
-  if (bahia) {
+  if (dc) {
+    drawText(ctx, 'PRESO NO PROMPT', cx, py + 58, { color: P.X, align: 'center' });
+  } else if (bahia) {
     drawText(ctx, 'UM SONHO NO FUNDO DO MAR', cx, py + 58, { color: P.B, align: 'center' });
   } else if (space) {
     drawText(ctx, 'ÓRBITA DE QUIXADÁ', cx, py + 58, { color: P.D, align: 'center' });
@@ -460,10 +491,11 @@ export function drawWin(ctx: CanvasRenderingContext2D, world: World): void {
   const uber = idx === 4;
   const sp = idx === 5;
   const space = idx === 6;
-  const tall = sea || sp || space;
-  const last = idx >= 6;
+  const dc = idx === 7;
+  const tall = sea || sp || space || dc;
+  const last = idx >= 7;
   const unlockBonus = sea && st.ribbonsTotal > 0 && st.ribbons >= st.ribbonsTotal;
-  veil(ctx, Math.min(0.55, t * 1.5), space ? '4,8,24' : sp ? '14,18,28' : uber ? '8,12,28' : rio ? '36,18,12' : sea ? '4,18,40' : '26,20,35');
+  veil(ctx, Math.min(0.55, t * 1.5), dc ? '10,6,26' : space ? '4,8,24' : sp ? '14,18,28' : uber ? '8,12,28' : rio ? '36,18,12' : sea ? '4,18,40' : '26,20,35');
   const ease = Math.min(1, t / 0.5);
   const slide = Math.round((1 - ease * (2 - ease)) * -170);
   ctx.save();
@@ -473,9 +505,9 @@ export function drawWin(ctx: CanvasRenderingContext2D, world: World): void {
   const py = unlockBonus ? 2 : tall ? 5 : 12;
   const pw = 264;
   const ph = unlockBonus ? 176 : tall ? 170 : 156;
-  const bg = space ? '#dce8f8' : sp ? '#d3d8de' : uber ? '#dce4f2' : rio ? '#fff3c4' : sea ? '#bfe9f5' : phase2 ? '#d4efb8' : P.W;
-  const grid = space ? 'rgba(47,155,224,0.25)' : sp ? 'rgba(60,70,90,0.22)' : uber ? 'rgba(36,65,143,0.24)' : rio ? 'rgba(181,83,42,0.25)' : sea ? 'rgba(36,65,143,0.25)' : phase2 ? 'rgba(47,107,30,0.3)' : 'rgba(159,224,255,0.75)';
-  const edge = space ? P.D : sp ? P.K : uber ? P.D : rio ? P.t : sea ? P.B : phase2 ? P.d : P.B;
+  const bg = dc ? '#e4dcf8' : space ? '#dce8f8' : sp ? '#d3d8de' : uber ? '#dce4f2' : rio ? '#fff3c4' : sea ? '#bfe9f5' : phase2 ? '#d4efb8' : P.W;
+  const grid = dc ? 'rgba(106,63,160,0.25)' : space ? 'rgba(47,155,224,0.25)' : sp ? 'rgba(60,70,90,0.22)' : uber ? 'rgba(36,65,143,0.24)' : rio ? 'rgba(181,83,42,0.25)' : sea ? 'rgba(36,65,143,0.25)' : phase2 ? 'rgba(47,107,30,0.3)' : 'rgba(159,224,255,0.75)';
+  const edge = dc ? P.X : space ? P.D : sp ? P.K : uber ? P.D : rio ? P.t : sea ? P.B : phase2 ? P.d : P.B;
   const ink = edge;
   ctx.fillStyle = P.k;
   ctx.fillRect(px - 1, py - 1, pw + 2, ph + 2);
@@ -490,7 +522,8 @@ export function drawWin(ctx: CanvasRenderingContext2D, world: World): void {
 
   const titleY = unlockBonus ? py + 4 : py + 8;
   const subTitleY = unlockBonus ? py + 24 : py + 27;
-  if (space) drawText(ctx, 'FASE 7', 160, titleY, { scale: 2, color: P.D, align: 'center', shadow: P.c });
+  if (dc) drawText(ctx, 'FASE 8', 160, titleY, { scale: 2, color: P.X, align: 'center', shadow: P['*'] });
+  else if (space) drawText(ctx, 'FASE 7', 160, titleY, { scale: 2, color: P.D, align: 'center', shadow: P.c });
   else if (sp) drawText(ctx, 'FASE 6', 160, titleY, { scale: 2, color: P.K, align: 'center', shadow: P.y });
   else if (uber) drawText(ctx, 'FASE 5', 160, titleY, { scale: 2, color: P.D, align: 'center', shadow: P['8'] });
   else if (rio) drawText(ctx, 'FASE 4', 160, titleY, { scale: 2, color: P.B, align: 'center', shadow: P.c });
@@ -499,7 +532,13 @@ export function drawWin(ctx: CanvasRenderingContext2D, world: World): void {
   else drawText(ctx, 'FASE 1', 160, titleY, { scale: 2, color: P.B, align: 'center', shadow: P.c });
   drawText(ctx, 'CONCLUÍDA!', 160, subTitleY, { scale: 3, color: P.r, align: 'center', shadow: P.R });
 
-  if (space) {
+  if (dc) {
+    // Pardo bebendo o copo; Muse de braços cruzados fumegando ao lado
+    spr(ctx, world, 'pardo_drink_cup', Math.floor(t * 3) % 2, px + 8, py + 66, 2);
+    spr(ctx, world, 'water_cup', Math.floor(t * 4) % 2, px + 52, py + 88, 2);
+    spr(ctx, world, 'muse_crossed', 0, px + 66, py + 52, 2, true);
+    spr(ctx, world, 'sparkle', Math.floor(t * 6) % 2, px + 78, py + 50);
+  } else if (space) {
     const floatY = Math.round(Math.sin(t * 4) * 2);
     spr(ctx, world, 'pardo_space_drink', Math.floor(t * 3) % 2, px + 14, py + 48 + floatY, 2);
     spr(ctx, world, 'water_pouch', 0, px + 64, py + 60 - floatY, 2);
@@ -533,7 +572,7 @@ export function drawWin(ctx: CanvasRenderingContext2D, world: World): void {
 
   const k = Math.max(0, Math.min(1, (t - 0.6) / 1.2));
   const cnt = (v: number): number => Math.floor(v * k);
-  const lx = space ? px + 136 : tall ? px + 150 : (phase2 || rio || uber) ? px + 128 : px + 100, rx = px + pw - 12;
+  const lx = dc ? px + 150 : space ? px + 136 : tall ? px + 150 : (phase2 || rio || uber) ? px + 128 : px + 100, rx = px + pw - 12;
   const row = (label: string, value: string, y: number, col: string): void => {
     drawText(ctx, label, lx, y, { color: ink });
     drawText(ctx, value, rx, y, { color: col, align: 'right', shadow: P.W });
@@ -544,8 +583,12 @@ export function drawWin(ctx: CanvasRenderingContext2D, world: World): void {
   row('MOEDAS', `×${String(cnt(st.coins)).padStart(2, '0')}`, y0 + dy, P.Y);
   row(tall ? 'BÔNUS' : 'BÔNUS DE TEMPO', `+${cnt(st.timeBonus)}`, y0 + dy * 2, P.R);
   if (sea) row('FITINHAS', `${cnt(st.ribbons)}/${st.ribbonsTotal}`, y0 + dy * 3, P.C);
+  if (dc) row('CHAVES DE API', `${cnt(st.apiKeys)}/${st.apiKeysTotal}`, y0 + dy * 3, P.X);
 
-  if (space) {
+  if (dc) {
+    drawText(ctx, 'O PARDO ROUBOU A ÁGUA DA IA', 160, py + 132, { color: P.X, align: 'center' });
+    if (st.apiKeys >= 3) drawText(ctx, 'E AS CHAVES DE API TAMBÉM!', 160, py + 143, { color: P.r, align: 'center' });
+  } else if (space) {
     const stars = spaceStars(st.rideHits, st.gravDeaths);
     const shown = Math.ceil(stars * k);
     drawText(ctx, 'AVALIAÇÃO DA MISSÃO', 160, py + 98, { color: P.D, align: 'center' });

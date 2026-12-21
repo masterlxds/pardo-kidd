@@ -144,7 +144,7 @@ type DrinkPhase = 'walk' | 'sip' | 'done';
  * O que o Pardo bebe na vitória: caneca (Fase 1), mamadeira do alien (Fase 2), Cajado Jailnesco (Fase 3, lambida),
  * água mineral do Amaro (Fase 4), café do Renan Maia (Fase 6) ou sachê de água espacial (Fase 7).
  */
-export type DrinkItem = 'mug' | 'bottle' | 'staff' | 'mineral' | 'coffee' | 'sache';
+export type DrinkItem = 'mug' | 'bottle' | 'staff' | 'mineral' | 'coffee' | 'sache' | 'cup';
 
 /** Sprite da lambida: 24x32, corpo do Pardo nas colunas 0-19 (como o quadro 20x24), cajado ~17-23. */
 const LICK_W = 24;
@@ -184,6 +184,8 @@ export class PardoPlayer implements Player {
   private drinkY = 0;
   private drinkT = 0;
   private drinkItem: DrinkItem = 'mug';
+  /** Fase 8: o sfx do gole do copo já tocou nesta cutscene */
+  private cupSipPlayed = false;
   private drinkFace: 1 | -1 = 1;
   /** y da superfície da água em que está afundando (morte por água), senão null */
   private sinkY: number | null = null;
@@ -476,6 +478,7 @@ export class PardoPlayer implements Player {
     this.drinkX = targetX;
     this.drinkY = targetY;
     this.drinkItem = item;
+    this.cupSipPlayed = false;
     this.drinkFace = face;
     this.drinkPhase = 'walk';
     this.drinkT = 0;
@@ -1216,7 +1219,20 @@ export class PardoPlayer implements Player {
       }
     } else {
       this.vx = 0;
-      const sip = this.drinkItem === 'staff' ? SWIM_FEEL.lickSip : FEEL.drinkSip;
+      // 'cup' (Fase 8): segura o copo durante as falas do Muse e só bebe nos últimos 1,8s
+      // (9,6s no total com as 3 Chaves de API, 8,0s sem — sincronizado com objects8)
+      const sip =
+        this.drinkItem === 'cup'
+          ? world.state.apiKeys >= 3
+            ? 9.6
+            : 8.0
+          : this.drinkItem === 'staff'
+            ? SWIM_FEEL.lickSip
+            : FEEL.drinkSip;
+      if (this.drinkItem === 'cup' && !this.cupSipPlayed && this.drinkT >= sip - FEEL.drinkSip) {
+        this.cupSipPlayed = true;
+        world.audio.play('sip');
+      }
       if (this.drinkPhase === 'sip' && this.drinkT >= sip) {
         this.drinkPhase = 'done';
         this.drinkDone = true;
@@ -1317,6 +1333,16 @@ export class PardoPlayer implements Player {
           frame = Math.floor(this.animT * 8);
         } else if (this.drinkPhase === 'walk') {
           name = this.onGround ? 'pardo_idle' : 'pardo_fall';
+        } else if (this.drinkItem === 'cup') {
+          const total = world.state.apiKeys >= 3 ? 9.6 : 8.0;
+          if (this.drinkT >= total - FEEL.drinkSip && spr.has('pardo_drink_cup')) {
+            name = 'pardo_drink_cup';
+            frame = Math.floor(this.drinkT * 3);
+          } else {
+            // ouvindo o Muse de copo na mão, sem pressa nenhuma
+            name = 'pardo_idle';
+            frame = Math.floor(this.animT * 2);
+          }
         } else {
           if (this.drinkItem === 'coffee' && spr.has('pardo_drink_coffee')) name = 'pardo_drink_coffee';
           else if (this.drinkItem === 'mineral' && spr.has('pardo_drink_mineral')) name = 'pardo_drink_mineral';
@@ -1339,6 +1365,12 @@ export class PardoPlayer implements Player {
       return;
     }
     if (spr.has(name)) spr.draw(ctx, name, frame, sx, sy, flip);
+    if (
+      this.state === 'drink' && this.drinkItem === 'cup' && this.drinkPhase === 'sip' &&
+      name === 'pardo_idle' && spr.has('water_cup')
+    ) {
+      spr.draw(ctx, 'water_cup', Math.floor(world.time * 4) & 1, flip ? sx - 4 : sx + SPR_W - 8, sy + 8, flip);
+    }
     this.drawFist(ctx, world, sx, sy, flip);
   }
 

@@ -27,10 +27,13 @@ import { ENEMIES5 } from '../src/gfx/art/enemies5.ts';
 import { PARDO_SPACE } from '../src/gfx/art/pardoSpace.ts';
 import { SPACE_ART } from '../src/gfx/art/space.ts';
 import { ENEMIES7 } from '../src/gfx/art/enemies7.ts';
+import { ENEMIES8 } from '../src/gfx/art/enemies8.ts';
+import { DATACENTER } from '../src/gfx/art/datacenter.ts';
+import { MUSE_ART } from '../src/gfx/art/muse.ts';
 
 const out = process.argv[2] ?? 'art-preview.png';
 const filter = process.argv[3] ?? '';
-const art = { ...PARDO, ...ENEMIES, ...WORLD, ...DECOR, ...ENEMIES2, ...AMAZON, ...PARDO_SWIM, ...JANDIRA, ...SEA, ...BAHIA, ...AMARO, ...ENEMIES4, ...RIO, ...MAIA, ...ENEMIES6, ...SAMPA, ...BONUS_ART, ...UBER, ...ENEMIES5, ...PARDO_SPACE, ...SPACE_ART, ...ENEMIES7 };
+const art = { ...PARDO, ...ENEMIES, ...WORLD, ...DECOR, ...ENEMIES2, ...AMAZON, ...PARDO_SWIM, ...JANDIRA, ...SEA, ...BAHIA, ...AMARO, ...ENEMIES4, ...RIO, ...MAIA, ...ENEMIES6, ...SAMPA, ...BONUS_ART, ...UBER, ...ENEMIES5, ...PARDO_SPACE, ...SPACE_ART, ...ENEMIES7, ...ENEMIES8, ...DATACENTER, ...MUSE_ART };
 const D = 2; // arte em alta resolução = D× o tamanho lógico do spec
 const lowres = [];
 const errors = [];

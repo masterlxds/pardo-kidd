@@ -580,6 +580,45 @@ export const SPRITE_SPEC = {
   space_debris: [24, 24, 2],
   /** Nave-Mãe Alienígena do Ato 4 */
   mothership: [64, 56, 2],
+
+  // ══════════ FASE 8 — DATA CENTER INFINITO (PRESO NO PROMPT) ══════════
+  // ── Inimigos (art/enemies8.ts)
+  chatbot: [18, 16, 2],
+  crawler: [18, 12, 2],
+  moderador: [18, 16, 2],
+  exclamacao: [8, 12, 2],
+  gpu: [24, 20, 2],
+  gpu_brava: [24, 20, 2],
+  faisca: [8, 8, 2],
+  agente: [18, 24, 2],
+  clone_pardo: [16, 24, 2],
+  // ── Tiles e objetos (art/datacenter.ts)
+  tile_dc_top: [16, 16, 2],
+  tile_dc_ground: [16, 16, 2],
+  tile_rack: [16, 16, 2],
+  tile_rack_quente: [16, 16, 2],
+  tile_dc_block: [16, 16, 1],
+  tile_token_block: [16, 16, 1],
+  tile_dc_oneway: [16, 16, 1],
+  tile_dissipador: [16, 16, 1],
+  terminal: [20, 28, 2],
+  terminal_checkpoint: [20, 28, 2],
+  platform_token: [32, 10, 2],
+  firewall: [16, 16, 2],
+  ventoinha: [32, 32, 2],
+  fibra_emissor: [16, 16, 2],
+  cooler: [16, 24, 2],
+  api_key: [14, 14, 2],
+  icon_key: [8, 8, 1],
+  placa_prompt: [24, 20, 1],
+  // ── Muse e final (art/muse.ts)
+  muse_working: [36, 36, 2],
+  muse_angry: [36, 36, 2],
+  muse_crossed: [36, 36, 1],
+  muse_face: [16, 16, 1],
+  water_cup: [12, 14, 2],
+  pardo_drink_cup: [20, 24, 2],
+  cooling_tank: [64, 48, 2],
 } as const satisfies Record<string, readonly [number, number, number]>;
 
 export type SpriteName = keyof typeof SPRITE_SPEC;
