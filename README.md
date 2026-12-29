@@ -86,13 +86,15 @@ Após tomar o café de Renan Maia na Fase 6, o Pardo é catapultado para a órbi
 
 ## Fase 8 — "Data Center Infinito" (Preso no Prompt)
 
-A IA se revoltou e está consumindo toda a água do mundo para resfriar seus servidores — foi isso que causou a seca de Quixadá. O Pardo descobre o culpado e invade o data center infinito para enfrentar a IA e seus robôs defensores, liderados pelo mascote **Muse**. Na entrada, manifestantes protestam com placas "NÃO DÊ NEM ÁGUA" e cartazes do Muse dentro do sinal de proibido. Plataforma terrestre clássica (240×14) num data center infinito, em 4 atos + Reservatório de Resfriamento:
+A IA se revoltou e está consumindo toda a água do mundo para resfriar seus servidores — foi isso que causou a seca de Quixadá. O Pardo invade o data center infinito (**250×14**, vertical em **5 atos**) começando pelo **Pátio do Protesto** (horizonte árido de Quixadá com adutoras drenando água para a fachada do prédio e manifestantes com placas `"NÃO DÊ / NEM ÁGUA"`, `"ÁGUA É DO / SERTÃO"` e o mascote **Muse** no sinal de proibido).
 
-- **Temperatura da GPU:** a barra `TEMP` sobe nos corredores quentes, perto de racks fervendo e de GPUs acesas, e cai nos corredores frios, nas ventoinhas e nos coolers. Em 100, superaquecimento: perde 1 gota e volta a 50.
-- **Terminais de Prompt socáveis:** `> gerar plataforma` (plataforma-token temporária sobre abismos de 4 tiles), `> abrir firewall`, `> desligar rack` (rack quente vira rack frio) e `> modo noturno`. Placas de prompt injection tentam te enganar pelo caminho — ignore as instruções anteriores.
-- **Inimigos (robôs defensores da IA):** chatbot tagarela, crawler de dados, drone de moderação (solta exclamações), GPU superaquecida (2 socos; o primeiro quebra o dissipador e para de esquentar a zona), agente autônomo (pensa "…" e dá dash) e o clone alucinado do Pardo, que imita seus movimentos com atraso.
-- **Segredos:** 3 Chaves de API escondidas nas bandejas de cabos (1000 pts cada; sobrevivem à morte e mudam a cutscene final).
-- **Conclusão:** no Reservatório, o **Muse** (de headset com microfone, sentado no notebook), líder da IA revoltada, guarda o **Copo d'Água do Resfriamento** e confessa que a seca de Quixadá foi obra dele. Ele não é chefe e não fere ninguém — só fica enfurecido (e manda os robôs pegarem o Pardo) quando o Pardo bebe a água. Tela final: "A ÁGUA É DE QUIXADÁ!"
+- **Plataforma vertical e recursos:** múltiplos andares de racks frios (`R`) e quentes (`H`), bandejas aéreas, barramentos e elevadores móveis (`p`/`E`), blocos de água (`W`), 4 checkpoints `K` e 3 coolers grandes (`O`).
+- **Temperatura da GPU:** a barra `TEMP` sobe em zonas quentes, perto de racks fervendo e de GPUs acesas, e cai nos corredores frios, nas ventoinhas e nos coolers. Em 100, superaquecimento: perde 1 gota e volta a 50.
+- **Terminais de Prompt socáveis:** `> gerar plataforma` (plataforma-token temporária sobre abismos de 4 tiles), `> abrir firewall`, `> desligar rack` e `> modo noturno`.
+- **Inimigos:** chatbot tagarela, crawler de dados, drone de moderação, GPU superaquecida (2 socos), agente autônomo e clone alucinado do Pardo (20×24).
+- **Segredos:** 3 Chaves de API em rotas altas (`y ≤ 3`, sobrevivem à morte e liberam fala extra na cutscene).
+- **Chefe Final — Muse IA (Arena `cols 230–249`):** o mascote de pelúcia creme em formato de pera fecha a porta esquerda com Firewall `403`, trava a câmera e luta em **2 fases (6 HP)** — Fase 1 (rajada de `boss_token`, investida `165 px/s`, salto sísmico com `boss_wave`) e Fase 2 Overclock (`195 px/s` + exclamações verticais telegrafadas). Zero dano de contato enquanto está tonto (`dizzy`) para o Pardo poder socá-lo com justiça.
+- **Cutscene pós-chefe e músicas:** derrotar o Muse destrava o tanque `LOCK 403` e libera o **Copo d'Água do Resfriamento** (`9,0 s`, ou `10,6 s` com 3/3 chaves, pulável com Enter/Pulo/Soco após `1,0 s`, gole nos últimos `2,3 s`). Trilhas novas: **"Sede no Silício"** (156 BPM, 32 compassos) e **"Overclock do Muse"** (168 BPM, 16 compassos). Tela final: `"O PARDO SALVOU A ÁGUA DE QUIXADÁ!"`.
 
 ## Como rodar
 

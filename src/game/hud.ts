@@ -105,6 +105,30 @@ export function drawHud(ctx: CanvasRenderingContext2D, world: World): void {
         drawText(ctx, 'SUPERAQUECENDO!', 160, 15, { color: P.r, align: 'center', shadow: P.k });
       }
     }
+    if (st.bossActive && st.bossMaxHp > 0 && st.scene === 'playing') {
+      // Barra de vida do chefe Muse na segunda faixa do topo
+      const segW = 14, gap = 2;
+      const barW = st.bossMaxHp * segW + (st.bossMaxHp - 1) * gap;
+      const barX = Math.round((VIEW_W - barW) / 2) + 20;
+      const barY = 17;
+      ctx.fillStyle = 'rgba(14,8,28,0.82)';
+      ctx.fillRect(barX - 60, 13, barW + 66, 17);
+      ctx.strokeStyle = P.Z;
+      ctx.strokeRect(barX - 59.5, 13.5, barW + 65, 16);
+      spr(ctx, world, 'muse_face', 0, barX - 57, 13);
+      drawText(ctx, 'MUSE IA', barX - 39, 18, { ...o, color: P.a });
+      for (let i = 0; i < st.bossMaxHp; i++) {
+        const sx = barX + i * (segW + gap);
+        ctx.fillStyle = P.k;
+        ctx.fillRect(sx - 1, barY - 1, segW + 2, 9);
+        ctx.fillStyle = i < st.bossHp ? (st.bossHp <= 3 ? P.m : P.Z) : '#2a1a3a';
+        ctx.fillRect(sx, barY, segW, 7);
+        if (i < st.bossHp) {
+          ctx.fillStyle = st.bossHp <= 3 ? P.a : P.w;
+          ctx.fillRect(sx, barY, segW, 2);
+        }
+      }
+    }
   }
   if (world.level.theme === 'uber' && st.scene === 'playing') {
     // nota atual da corrida: 5 − gotas perdidas (mín. 1), discreta no centro da barra
@@ -534,10 +558,10 @@ export function drawWin(ctx: CanvasRenderingContext2D, world: World): void {
   drawText(ctx, 'CONCLUÍDA!', 160, subTitleY, { scale: 3, color: P.r, align: 'center', shadow: P.R });
 
   if (dc) {
-    // Pardo bebendo o copo; Muse de braços cruzados fumegando ao lado
+    // Pardo bebendo o copo; Muse derrotado e emburrado ao lado
     spr(ctx, world, 'pardo_drink_cup', Math.floor(t * 3) % 2, px + 8, py + 66, 2);
     spr(ctx, world, 'water_cup', Math.floor(t * 4) % 2, px + 52, py + 88, 2);
-    spr(ctx, world, 'muse_crossed', 0, px + 66, py + 52, 2, true);
+    spr(ctx, world, 'muse_defeated', Math.floor(t * 2) % 2, px + 66, py + 52, 2, true);
     spr(ctx, world, 'sparkle', Math.floor(t * 6) % 2, px + 78, py + 50);
   } else if (space) {
     const floatY = Math.round(Math.sin(t * 4) * 2);
@@ -587,8 +611,8 @@ export function drawWin(ctx: CanvasRenderingContext2D, world: World): void {
   if (dc) row('CHAVES DE API', `${cnt(st.apiKeys)}/${st.apiKeysTotal}`, y0 + dy * 3, P.X);
 
   if (dc) {
-    drawText(ctx, 'A ÁGUA É DE QUIXADÁ!', 160, py + 132, { color: P.X, align: 'center' });
-    if (st.apiKeys >= 3) drawText(ctx, 'E AS CHAVES DE API TAMBÉM!', 160, py + 143, { color: P.r, align: 'center' });
+    drawText(ctx, 'O PARDO SALVOU A ÁGUA DE QUIXADÁ!', 160, py + 132, { color: P.X, align: 'center' });
+    if (st.apiKeys >= 3) drawText(ctx, 'E VAZOU AS CHAVES DA IA!', 160, py + 143, { color: P.r, align: 'center' });
   } else if (space) {
     const stars = spaceStars(st.rideHits, st.gravDeaths);
     const shown = Math.ceil(stars * k);

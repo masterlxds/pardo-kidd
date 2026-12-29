@@ -90,21 +90,25 @@ Zonas de temperatura são declaradas no mapa (retângulos quente/frio por trecho
 
 ---
 
-## 4. O Muse (NPC final)
+## 4. O Muse (Chefe Final e Cutscene)
 
 | Sprite | Dimensão lógica | Quadros | Uso |
 |---|---|---|---|
-| `muse_working` | `36 × 36` | 2 | De costas/lado, sentado no notebook, digitando, headset com microfone — antes do Pardo pegar o copo |
-| `muse_angry` | `36 × 36` | 2 | Girado na cadeira, apontando para o Pardo, sobrancelha franzida, vapor saindo do headset |
-| `muse_crossed` | `36 × 36` | 1 | Braços cruzados, fumegando, enquanto o Pardo bebe |
-| `muse_face` | `16 × 16` | 1 | Ícone para a caixa de diálogo e tela final |
-| `water_cup` | `12 × 14` | 2 | O Copo d'Água do Resfriamento, brilhando sobre o tanque |
-| `pardo_drink_cup` | `20 × 24` | 2 | Pardo bebendo o copo (molde dos sprites de beber das fases anteriores) |
-| `cooling_tank` | `64 × 48` | 2 | Tanque do Reservatório, borbulhando, com medidor de temperatura |
+| `muse_working` | `40 × 38` | 2 | Mascote fofo de pelúcia creme em formato de pera no console holográfico antes da luta |
+| `muse_idle` | `36 × 38` | 2 | Pose de combate (sobrancelhas furiosas em V) |
+| `muse_charge` | `38 × 36` | 2 | Investida rápida pelo chão da arena |
+| `muse_slam` | `36 × 40` | 2 | Salto e impacto sísmico (`boss_wave`) |
+| `muse_dizzy` | `36 × 36` | 2 | Janela vulnerável (olhos em X, estrelinhas, zero dano de contato) |
+| `muse_defeated` | `36 × 36` | 2 | Sentado emburrado de braços cruzados na cutscene e tela final |
+| `muse_face` | `16 × 16` | 2 | Retrato HUD / diálogo (frame 0 bravo, frame 1 emburrado) |
+| `boss_token` | `12 × 12` | 2 | Projétil socável disparado pelo Muse |
+| `boss_wave` | `14 × 10` | 2 | Onda de choque rasteira do salto sísmico |
+| `water_cup` | `12 × 14` | 2 | O Copo d'Água do Resfriamento sobre o tanque |
+| `pardo_drink_cup` | `20 × 24` | 2 | Pardo canônico bebendo com máscara preta no queixo |
+| `cooling_tank` | `64 × 48` | 2 | Tanque do Reservatório (`LOCK 403` até derrotar o Muse) |
 
-- **Identidade visual:** o mascote da Muse como o João aprovou — **headset com microfone, sentado no notebook/computador**. Na cutscene, a fúria é lida por pose e vapor, não por mudar o personagem: ele continua sendo o Muse, só que muito bravo.
-- **Comportamento:** nenhum. O Muse não anda, não ataca e não fere. Ele trabalha (`muse_working`), gira enfurecido (`muse_angry`) durante as falas e termina de braços cruzados (`muse_crossed`) enquanto o Pardo bebe. Diálogos e tempos no GDD §8.
-- **Posição:** sentado à direita do tanque; o copo fica sobre o tanque, à esquerda dele, para o Pardo pegar antes de ser notado.
+- **Identidade visual:** fiel à referência anexada do mascote da Muse — criatura fofa de pelúcia creme/aveia em formato de pera com rosto oval claro, olhos redondos brilhantes e bochechas rosadas (sem cadeira/headset). Na luta, contrasta o visual fofo com sobrancelhas furiosas e aura overclock.
+- **Comportamento:** chefe de **6 HP em 2 fases determinísticas** na arena `cols 230–249` (zero dano de contato em `waiting`, `intro`, `overclock`, `dizzy` e `defeated`).
 
 ---
 
@@ -113,35 +117,35 @@ Zonas de temperatura são declaradas no mapa (retângulos quente/frio por trecho
 | Nome do sprite | Dimensão lógica `[w, h, frames]` | Arquivo de arte | Categoria |
 |---|---|---|---|
 | `chatbot` | `[18, 16, 2]` | `src/gfx/art/enemies8.ts` | Inimigo (1 soco) |
-| `crawler` | `[18, 12, 2]` | `src/gfx/art/enemies8.ts` | Inimigo (1 soco) |
-| `moderador` | `[18, 16, 2]` | `src/gfx/art/enemies8.ts` | Inimigo (1 soco) |
+| `crawler` | `[20, 14, 2]` | `src/gfx/art/enemies8.ts` | Inimigo (1 soco) |
+| `moderador` | `[20, 18, 2]` | `src/gfx/art/enemies8.ts` | Inimigo (1 soco) |
 | `exclamacao` | `[8, 12, 2]` | `src/gfx/art/enemies8.ts` | Projétil (socável) |
 | `gpu` | `[24, 20, 2]` | `src/gfx/art/enemies8.ts` | Inimigo (2 socos) |
 | `gpu_brava` | `[24, 20, 2]` | `src/gfx/art/enemies8.ts` | Inimigo (2 socos) |
 | `faisca` | `[8, 8, 2]` | `src/gfx/art/enemies8.ts` | Projétil (socável) |
-| `agente` | `[18, 24, 2]` | `src/gfx/art/enemies8.ts` | Inimigo (2 socos) |
-| `clone_pardo` | `[16, 24, 2]` | `src/gfx/art/enemies8.ts` | Inimigo (1 soco) |
+| `agente` | `[20, 24, 2]` | `src/gfx/art/enemies8.ts` | Inimigo (2 socos) |
+| `clone_pardo` | `[20, 24, 2]` | `src/gfx/art/enemies8.ts` | Inimigo (1 soco) |
 | `tile_dc_top` | `[16, 16, 2]` | `src/gfx/art/datacenter.ts` | Tile |
 | `tile_dc_ground` | `[16, 16, 2]` | `src/gfx/art/datacenter.ts` | Tile |
-| `tile_rack` | `[16, 16, 2]` | `src/gfx/art/datacenter.ts` | Tile (plataforma) |
+| `tile_rack` | `[16, 16, 2]` | `src/gfx/art/datacenter.ts` | Tile (plataforma fria) |
 | `tile_rack_quente` | `[16, 16, 2]` | `src/gfx/art/datacenter.ts` | Tile (zona quente) |
-| `tile_token_block` | `[16, 16, 1]` | `src/gfx/art/datacenter.ts` | Tile (`?`) |
+| `tile_dc_block` | `[16, 16, 1]` | `src/gfx/art/datacenter.ts` | Tile quebrável |
+| `tile_token_block` | `[16, 16, 2]` | `src/gfx/art/datacenter.ts` | Tile (`</>`) |
+| `tile_dc_water_block` | `[16, 16, 1]` | `src/gfx/art/datacenter.ts` | Tile de gota (`W`) |
+| `tile_dc_oneway` | `[16, 16, 1]` | `src/gfx/art/datacenter.ts` | Bandeja one-way |
 | `tile_dissipador` | `[16, 16, 1]` | `src/gfx/art/datacenter.ts` | Tile (espinho) |
+| `platform_bus` | `[32, 10, 2]` | `src/gfx/art/datacenter.ts` | Mover H/V (`p`/`E`) |
+| `platform_token` | `[32, 10, 2]` | `src/gfx/art/datacenter.ts` | Plataforma temporária |
 | `terminal` | `[20, 28, 2]` | `src/gfx/art/datacenter.ts` | Interativo |
 | `terminal_checkpoint` | `[20, 28, 2]` | `src/gfx/art/datacenter.ts` | Checkpoint |
-| `platform_token` | `[32, 10, 2]` | `src/gfx/art/datacenter.ts` | Plataforma temporária |
 | `firewall` | `[16, 16, 2]` | `src/gfx/art/datacenter.ts` | Obstáculo |
 | `ventoinha` | `[32, 32, 2]` | `src/gfx/art/datacenter.ts` | Obstáculo / resfria |
 | `fibra_emissor` | `[16, 16, 2]` | `src/gfx/art/datacenter.ts` | Perigo |
 | `cooler` | `[16, 24, 2]` | `src/gfx/art/datacenter.ts` | Cura / resfria |
 | `api_key` | `[14, 14, 2]` | `src/gfx/art/datacenter.ts` | Secreto (×3) |
+| `icon_key` | `[8, 8, 1]` | `src/gfx/art/datacenter.ts` | HUD |
 | `placa_prompt` | `[24, 20, 1]` | `src/gfx/art/datacenter.ts` | Decoração |
-| `muse_working` | `[36, 36, 2]` | `src/gfx/art/muse.ts` | NPC final |
-| `muse_angry` | `[36, 36, 2]` | `src/gfx/art/muse.ts` | NPC final |
-| `muse_crossed` | `[36, 36, 1]` | `src/gfx/art/muse.ts` | NPC final |
-| `muse_face` | `[16, 16, 1]` | `src/gfx/art/muse.ts` | Diálogo / tela final |
-| `water_cup` | `[12, 14, 2]` | `src/gfx/art/muse.ts` | Item final |
-| `pardo_drink_cup` | `[20, 24, 2]` | `src/gfx/art/muse.ts` | Cutscene final |
-| `cooling_tank` | `[64, 48, 2]` | `src/gfx/art/muse.ts` | Cenário final |
+| `muse_*`, `boss_*`, `water_cup`, `pardo_drink_cup`, `cooling_tank` | ver §4 | `src/gfx/art/muse.ts` | Chefe / cutscene |
+| `protestante_a/b/c` | `[36, 44, 2]` | `src/gfx/art/muse.ts` | Manifestantes (`q`) |
 
-*(Todos os sprites autorados em `RENDER_SCALE = 2×`, contorno `k`, olhando para a DIREITA, validados com `npm run check:art` — padrão das fases anteriores.)*
+*(Todos os sprites autorados em `RENDER_SCALE = 2×`, contorno `k`, olhando para a DIREITA, validados com `npm run check:art`.)*

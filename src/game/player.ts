@@ -18,6 +18,7 @@ import {
 } from './spaceRules';
 import { moveBody } from '../core/physics';
 import type { Input } from '../core/input';
+import { CUP_SIP_DUR, cupNextSkipTime, cupTotalDur } from './objects8';
 
 /** Ajuste fino de game feel (o envelope de pulo continua o de PHYS). */
 export const FEEL = {
@@ -186,6 +187,7 @@ export class PardoPlayer implements Player {
   private drinkItem: DrinkItem = 'mug';
   /** Fase 8: o sfx do gole do copo já tocou nesta cutscene */
   private cupSipPlayed = false;
+  private lastCupSkip = 0;
   private drinkFace: 1 | -1 = 1;
   /** y da superfície da água em que está afundando (morte por água), senão null */
   private sinkY: number | null = null;
@@ -479,6 +481,7 @@ export class PardoPlayer implements Player {
     this.drinkY = targetY;
     this.drinkItem = item;
     this.cupSipPlayed = false;
+    this.lastCupSkip = 0;
     this.drinkFace = face;
     this.drinkPhase = 'walk';
     this.drinkT = 0;
@@ -1219,19 +1222,24 @@ export class PardoPlayer implements Player {
       }
     } else {
       this.vx = 0;
-      // 'cup' (Fase 8): segura o copo durante as falas do Muse e só bebe nos últimos 1,8s
-      // (9,6s no total com as 3 Chaves de API, 8,0s sem — sincronizado com objects8)
+      // 'cup' (Fase 8): segura o copo durante as falas do Muse e só bebe nos últimos 2,3s
+      // (sincronizado com objects8.ts, com suporte a avanço de fala via world.cutsceneSkip)
       const sip =
         this.drinkItem === 'cup'
-          ? world.state.apiKeys >= 3
-            ? 9.6
-            : 8.0
+          ? cupTotalDur(world.state.apiKeys)
           : this.drinkItem === 'staff'
             ? SWIM_FEEL.lickSip
             : FEEL.drinkSip;
-      if (this.drinkItem === 'cup' && !this.cupSipPlayed && this.drinkT >= sip - FEEL.drinkSip) {
-        this.cupSipPlayed = true;
-        world.audio.play('sip');
+      if (this.drinkItem === 'cup') {
+        const skip = world.cutsceneSkip ?? 0;
+        if (skip !== this.lastCupSkip) {
+          this.lastCupSkip = skip;
+          this.drinkT = cupNextSkipTime(this.drinkT, world.state.apiKeys);
+        }
+        if (!this.cupSipPlayed && this.drinkT >= sip - CUP_SIP_DUR) {
+          this.cupSipPlayed = true;
+          world.audio.play('sip');
+        }
       }
       if (this.drinkPhase === 'sip' && this.drinkT >= sip) {
         this.drinkPhase = 'done';
@@ -1334,8 +1342,8 @@ export class PardoPlayer implements Player {
         } else if (this.drinkPhase === 'walk') {
           name = this.onGround ? 'pardo_idle' : 'pardo_fall';
         } else if (this.drinkItem === 'cup') {
-          const total = world.state.apiKeys >= 3 ? 9.6 : 8.0;
-          if (this.drinkT >= total - FEEL.drinkSip && spr.has('pardo_drink_cup')) {
+          const total = cupTotalDur(world.state.apiKeys);
+          if (this.drinkT >= total - CUP_SIP_DUR && spr.has('pardo_drink_cup')) {
             name = 'pardo_drink_cup';
             frame = Math.floor(this.drinkT * 3);
           } else {

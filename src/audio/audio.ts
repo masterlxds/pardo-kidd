@@ -984,13 +984,50 @@ const SFX: Record<SfxName, (g: Graph, t: number) => void> = {
     osc(g, g.sfx, 'sine', 1440, t + 0.055, 0.04, 0.1);
     noise(g, g.sfx, t + 0.05, 0.025, 0.1, 'highpass', 3800);
   },
-  // sirene curta do Muse enfurecido na cutscene final: duas notas alternadas (~0,6 s)
+  // sirene de emergência 8-bit do Muse (boss intro): varreduras de alarme + stabs digitais + sub (~0,68 s)
   muse_alarm: (g, t) => {
-    for (let i = 0; i < 6; i++) {
-      const f = i % 2 === 0 ? 740 : 988;
-      osc(g, g.sfx, 'square', f, t + i * 0.1, 0.095, 0.18);
-      osc(g, g.sfx, 'sine', f * 2, t + i * 0.1, 0.08, 0.06);
+    for (let i = 0; i < 2; i++) {
+      const at = t + i * 0.34;
+      const dur = 0.3;
+      const o = g.ctx.createOscillator();
+      o.setPeriodicWave(g.pulse);
+      o.frequency.setValueAtTime(660, at);
+      o.frequency.exponentialRampToValueAtTime(1046, at + 0.14);
+      o.frequency.exponentialRampToValueAtTime(587, at + dur);
+      const amp = g.ctx.createGain();
+      amp.gain.setValueAtTime(FLOOR, at);
+      amp.gain.exponentialRampToValueAtTime(0.2, at + 0.015);
+      amp.gain.exponentialRampToValueAtTime(0.16, at + 0.16);
+      amp.gain.exponentialRampToValueAtTime(FLOOR, at + dur);
+      o.connect(amp);
+      amp.connect(g.sfx);
+      o.start(at);
+      o.stop(at + dur + 0.02);
+
+      // dupla dissonante de alerta digital marcante
+      osc(g, g.sfx, 'square', 1320, at, 0.09, 0.14);
+      osc(g, g.sfx, 'square', 988, at + 0.11, 0.09, 0.14);
+      osc(g, g.sfx, 'sine', 110, at, 0.28, 0.18, 72);
     }
+    noise(g, g.sfx, t, 0.18, 0.08, 'highpass', 3800, 1900);
+  },
+  // impacto metálico/pelúcia encorpado + glitch agudo descendente (~0,22 s)
+  boss_hit: (g, t) => {
+    osc(g, g.sfx, 'triangle', 220, t, 0.14, 0.46, 55);
+    osc(g, g.sfx, 'square', 980, t, 0.08, 0.18, 420);
+    noise(g, g.sfx, t, 0.12, 0.34, 'bandpass', 1600, 420, 1.5);
+    const glitch = [2400, 1780, 1240, 760];
+    glitch.forEach((f, i) => {
+      osc(g, g.sfx, i % 2 === 0 ? 'sawtooth' : 'square', f, t + 0.04 + i * 0.045, 0.04, 0.13);
+    });
+  },
+  // estrondo sísmico do salto do chefe Muse: queda grave + ruído lowpass + choque digital (~0,38 s)
+  boss_slam: (g, t) => {
+    osc(g, g.sfx, 'sine', 140, t, 0.38, 0.62, 34);
+    osc(g, g.sfx, 'triangle', 135, t, 0.34, 0.44, 38);
+    noise(g, g.sfx, t, 0.36, 0.46, 'lowpass', 950, 110, 1.2);
+    noise(g, g.sfx, t, 0.09, 0.22, 'highpass', 3600, 900);
+    osc(g, g.sfx, 'sawtooth', 820, t, 0.14, 0.18, 95);
   },
 };
 
@@ -2476,66 +2513,102 @@ function scheduleSpace(g: Graph, step: number, t: number): void {
 }
 
 /* ----------------------------------------------------------------------------
- * Faixa "Preso no Prompt" — Ré menor (D E F G A Bb C#), 132 BPM, 16 compassos.
- * Chiptune eletrônico de data center:
- *  - Parte A (cc. 1–8): Dm Bb F A7 | Dm Bb C A7 — corredores de racks e terminal.
- *  - Parte B (cc. 9–16): F C Dm A7 | Bb C Dm A7 — melodia mais aguda, "LED" piscando.
- *  - Baixo pulsante de servidor em oitavas a cada semicolcheia, arpejos de terminal
- *    em square, bip agudo de LED ocasional e bateria eletrônica simples
- *    (kick nos 4 tempos, caixa em 2 e 4, hats no contratempo, virada a cada 4 compassos).
+ * Faixa "Sede no Silício" — Dó# menor / Mi maior, 156 BPM, 32 compassos.
+ * Fase final épica (Mega Man Wily Stage + sotaque de baião eletrônico 3+3+2):
+ *  - A  (cc. 1–8):  C#m A E B | C#m A F#m G#7 — riff urgente com apogiaturas.
+ *  - A' (cc. 9–16): idem + contra-melodia em terças/sextas e arpejos em 16ª.
+ *  - B  (cc. 17–24): E B A(#4) B | C#m G#m A B — ponte heroica (Lá lídio / sertão).
+ *  - C  (cc. 25–32): C#m B A G#7 | C#m B F#m G#7 — clímax oitavado + viradas.
  * ------------------------------------------------------------------------- */
 
-const DC_BPM = 132;
+const DC_BPM = 156;
 const DC_STEP = 60 / DC_BPM / 4;
-const DC_BARS = 16;
+const DC_BARS = 32;
 const DC_LOOP_STEPS = STEPS_PER_BAR * DC_BARS;
 
-type DcQuality = 'm' | 'M' | '7';
+type DcQuality = 'm' | 'M' | '7' | 'lyd';
 
-/** Dm Bb F A7 | Dm Bb C A7 || F C Dm A7 | Bb C Dm A7 */
+/** 32 compassos: C#m(37), A(33), E(40), B(35), F#m(42), G#7(44), G#m(44) */
 const DC_CHORDS: readonly (readonly [root: number, q: DcQuality])[] = [
-  [38, 'm'], [34, 'M'], [41, 'M'], [33, '7'],
-  [38, 'm'], [34, 'M'], [36, 'M'], [33, '7'],
-  [41, 'M'], [36, 'M'], [38, 'm'], [33, '7'],
-  [34, 'M'], [36, 'M'], [38, 'm'], [33, '7'],
+  // A (cc. 1–8)
+  [37, 'm'], [33, 'M'], [40, 'M'], [35, 'M'],
+  [37, 'm'], [33, 'M'], [42, 'm'], [44, '7'],
+  // A' (cc. 9–16)
+  [37, 'm'], [33, 'M'], [40, 'M'], [35, 'M'],
+  [37, 'm'], [33, 'M'], [42, 'm'], [44, '7'],
+  // B (cc. 17–24) — Mi maior / Lá lídio
+  [40, 'M'], [35, 'M'], [33, 'lyd'], [35, 'M'],
+  [37, 'm'], [44, 'm'], [33, 'lyd'], [35, '7'],
+  // C (cc. 25–32) — clímax
+  [37, 'm'], [35, 'M'], [33, 'M'], [44, '7'],
+  [37, 'm'], [35, 'M'], [42, 'm'], [44, '7'],
 ];
 
 const DC_MELODY_BARS: readonly (readonly Note[])[] = [
-  // Parte A (cc. 1–8) — entrada no data center, leitura de terminal
-  [[74, 2], [77, 2], [81, 4], [79, 2], [77, 2], [76, 2], [74, 2]],
-  [[74, 4], [70, 2], [74, 2], [77, 4], [76, 2], [74, 2]],
-  [[77, 2], [81, 2], [84, 4], [81, 2], [79, 2], [77, 4]],
-  [[76, 4], [73, 2], [76, 2], [81, 4], [0, 2], [73, 1], [76, 1]],
-  [[81, 2], [79, 1], [77, 1], [76, 2], [74, 2], [77, 4], [76, 2], [74, 2]],
-  [[70, 2], [74, 2], [77, 4], [86, 2], [84, 2], [82, 4]],
-  [[84, 4], [79, 2], [76, 2], [79, 4], [81, 2], [79, 2]],
-  [[81, 6], [79, 2], [76, 4], [0, 2], [73, 1], [76, 1]],
-  // Parte B (cc. 9–16) — mais aguda e urgente, como alarme de rack
-  [[81, 2], [84, 2], [89, 4], [88, 2], [84, 2], [81, 4]],
-  [[79, 2], [84, 2], [88, 4], [86, 2], [84, 2], [79, 4]],
-  [[86, 4], [84, 2], [82, 2], [81, 4], [77, 2], [74, 2]],
-  [[85, 4], [88, 2], [81, 2], [79, 4], [76, 2], [73, 2]],
-  [[82, 2], [86, 2], [89, 4], [88, 2], [86, 2], [82, 4]],
-  [[88, 2], [86, 2], [84, 4], [79, 4], [81, 2], [79, 2]],
-  [[86, 2], [89, 2], [88, 4], [86, 2], [82, 2], [81, 4]],
-  [[79, 2], [76, 2], [73, 4], [76, 2], [81, 2], [0, 2], [73, 1], [76, 1]],
+  // Seção A (cc. 1–8) — riff urgente estilo Wily Stage
+  [[73, 2], [76, 1], [73, 1], [80, 3], [78, 1], [76, 2], [73, 2], [71, 2], [73, 2]],
+  [[73, 2], [76, 2], [81, 4], [80, 2], [76, 2], [73, 4]],
+  [[76, 2], [80, 1], [83, 1], [83, 3], [81, 1], [80, 2], [76, 2], [78, 4]],
+  [[78, 2], [75, 2], [71, 2], [75, 2], [78, 4], [0, 2], [71, 1], [75, 1]],
+  [[73, 1], [76, 1], [80, 2], [85, 3], [83, 1], [80, 2], [78, 2], [76, 2], [73, 2]],
+  [[81, 3], [80, 1], [76, 2], [73, 2], [81, 4], [80, 2], [76, 2]],
+  [[78, 2], [81, 2], [85, 4], [83, 2], [81, 2], [78, 2], [73, 2]],
+  [[80, 3], [79, 1], [80, 2], [83, 2], [80, 4], [0, 2], [76, 1], [79, 1]],
+  // Seção A' (cc. 9–16) — mais ritmo e salto agudo
+  [[85, 2], [83, 1], [80, 1], [76, 2], [80, 2], [85, 3], [83, 1], [80, 4]],
+  [[81, 2], [85, 2], [88, 3], [85, 1], [83, 2], [81, 2], [80, 4]],
+  [[83, 2], [80, 1], [76, 1], [83, 4], [85, 2], [83, 2], [80, 4]],
+  [[83, 2], [82, 2], [78, 2], [75, 2], [83, 4], [0, 2], [78, 1], [83, 1]],
+  [[85, 1], [84, 1], [85, 2], [88, 3], [85, 1], [83, 2], [80, 2], [76, 2], [80, 2]],
+  [[81, 2], [76, 2], [81, 2], [85, 2], [88, 4], [85, 2], [81, 2]],
+  [[85, 3], [81, 1], [78, 2], [81, 2], [85, 2], [83, 2], [81, 2], [78, 2]],
+  [[80, 4], [84, 2], [87, 2], [84, 4], [80, 2], [76, 1], [79, 1]],
+  // Seção B (cc. 17–24) — ponte heroica Mi maior / Lá lídio (Quixadá!)
+  [[80, 3], [83, 3], [88, 2], [87, 4], [83, 2], [80, 2]],
+  [[83, 3], [85, 1], [83, 2], [78, 2], [75, 4], [78, 2], [83, 2]],
+  [[81, 2], [83, 2], [85, 2], [87, 2], [88, 4], [87, 2], [83, 2]],
+  [[83, 6], [81, 2], [78, 4], [0, 2], [75, 1], [78, 1]],
+  [[85, 3], [83, 3], [80, 2], [76, 4], [80, 2], [83, 2]],
+  [[83, 3], [80, 1], [75, 2], [80, 2], [83, 4], [87, 4]],
+  [[85, 2], [87, 2], [88, 2], [87, 2], [85, 4], [81, 2], [78, 2]],
+  [[83, 4], [85, 2], [87, 2], [90, 4], [0, 2], [83, 1], [87, 1]],
+  // Seção C (cc. 25–32) — clímax épico oitavado!
+  [[85, 2], [88, 1], [85, 1], [92, 3], [90, 1], [88, 2], [85, 2], [83, 2], [85, 2]],
+  [[83, 2], [87, 2], [90, 3], [87, 1], [85, 2], [83, 2], [80, 4]],
+  [[85, 2], [81, 1], [85, 1], [88, 4], [85, 2], [81, 2], [80, 4]],
+  [[80, 3], [84, 1], [87, 2], [84, 2], [80, 4], [0, 2], [79, 1], [80, 1]],
+  [[85, 1], [83, 1], [80, 2], [85, 3], [88, 1], [92, 2], [88, 2], [85, 2], [83, 2]],
+  [[90, 3], [87, 1], [83, 2], [87, 2], [90, 4], [87, 2], [83, 2]],
+  [[88, 2], [85, 2], [81, 2], [85, 2], [90, 4], [88, 2], [85, 2]],
+  [[87, 3], [84, 1], [80, 2], [84, 2], [87, 2], [84, 2], [80, 1], [76, 1], [73, 2]],
 ];
 
-/** Baixo de servidor: oitavas alternadas sem parar, com quinta de respiro no fim do compasso. */
-const DC_BASS_INTERVALS: readonly number[] = [
-  0, 12, 0, 12, 0, 12, 0, 12,
-  0, 12, 0, 12, 0, 12, 7, 12,
+/** Contra-melodia (terças/sextas) que entra na seção A' (cc. 9–16). */
+const DC_COUNTER_BARS: readonly (readonly Note[])[] = [
+  [[80, 4], [73, 4], [80, 4], [76, 4]],
+  [[76, 4], [81, 4], [78, 4], [76, 4]],
+  [[76, 4], [80, 4], [81, 4], [76, 4]],
+  [[75, 4], [71, 4], [78, 6], [0, 2]],
+  [[80, 4], [83, 4], [78, 4], [76, 4]],
+  [[76, 4], [73, 4], [81, 4], [76, 4]],
+  [[81, 4], [73, 4], [78, 4], [73, 4]],
+  [[75, 4], [80, 4], [79, 6], [0, 2]],
 ];
 
-/** Arpejo de terminal (square curto) por qualidade harmônica, sobe e desce. */
+/** Baixo slap/synth com sotaque de baião eletrônico (3+3+2). */
+const DC_BASS_PATTERN: readonly number[] = [
+  0, 12, -1, 0, 7, 12, 0, 12,
+  0, 12, -1, 0, 7, 12, 10, 12,
+];
+
 const DC_ARP_PATTERNS: Record<DcQuality, readonly number[]> = {
   m: [0, 3, 7, 12, 15, 12, 7, 3],
   M: [0, 4, 7, 12, 16, 12, 7, 4],
   '7': [0, 4, 7, 10, 16, 10, 7, 4],
+  lyd: [0, 4, 6, 7, 12, 18, 12, 7],
 };
 
-/** Tons eletrônicos descendentes da virada a cada 4 compassos (passos 12..15). */
-const DC_FILL_TOMS: readonly number[] = [380, 290, 210, 145];
+const DC_FILL_TOMS: readonly number[] = [420, 320, 230, 155];
 
 const DC_MELODY: (Note | undefined)[] = new Array<Note | undefined>(DC_LOOP_STEPS).fill(undefined);
 {
@@ -2548,21 +2621,32 @@ const DC_MELODY: (Note | undefined)[] = new Array<Note | undefined>(DC_LOOP_STEP
   }
 }
 
+const DC_COUNTER: (Note | undefined)[] = new Array<Note | undefined>(STEPS_PER_BAR * 8).fill(undefined);
+{
+  let pos = 0;
+  for (const bar of DC_COUNTER_BARS) {
+    for (const [midi, steps] of bar) {
+      if (midi > 0) DC_COUNTER[pos] = [midi, steps];
+      pos += steps;
+    }
+  }
+}
+
 function dcBass(g: Graph, midi: number, t: number, accent: boolean): void {
   const f = midiToHz(midi);
-  const dur = DC_STEP * 0.82;
-  osc(g, g.music, 'triangle', f, t, dur, accent ? 0.4 : 0.3);
+  const dur = DC_STEP * 0.88;
+  osc(g, g.music, 'triangle', f, t, dur, accent ? 0.44 : 0.34);
 
   const o = g.ctx.createOscillator();
   o.type = 'sawtooth';
   o.frequency.setValueAtTime(f, t);
   const lp = g.ctx.createBiquadFilter();
   lp.type = 'lowpass';
-  lp.Q.value = 2.2;
-  lp.frequency.setValueAtTime(accent ? 1150 : 850, t);
-  lp.frequency.exponentialRampToValueAtTime(220, t + dur);
+  lp.Q.value = 3.2;
+  lp.frequency.setValueAtTime(accent ? 1650 : 1080, t);
+  lp.frequency.exponentialRampToValueAtTime(200, t + dur);
   const amp = g.ctx.createGain();
-  envelope(amp, t, accent ? 0.15 : 0.1, dur);
+  envelope(amp, t, accent ? 0.19 : 0.12, dur);
   o.connect(lp);
   lp.connect(amp);
   amp.connect(g.music);
@@ -2571,48 +2655,42 @@ function dcBass(g: Graph, midi: number, t: number, accent: boolean): void {
 }
 
 function dcArp(g: Graph, midi: number, t: number, peak: number): void {
-  osc(g, g.music, 'square', midiToHz(midi), t, DC_STEP * 0.55, peak);
-}
-
-/** Bip agudo de LED de rack: sine pura bem alta, curta e rara. */
-function dcLed(g: Graph, midi: number, t: number): void {
-  const f = midiToHz(midi);
-  osc(g, g.music, 'sine', f, t, 0.055, 0.055);
-  osc(g, g.music, 'sine', f * 2, t, 0.035, 0.018);
+  osc(g, g.music, 'square', midiToHz(midi), t, DC_STEP * 0.56, peak);
+  osc(g, g.music, 'triangle', midiToHz(midi + 12), t, DC_STEP * 0.38, peak * 0.45);
 }
 
 function dcKick(g: Graph, t: number, level: number): void {
-  osc(g, g.music, 'sine', 145, t, 0.14, 0.52 * level, 42);
-  osc(g, g.music, 'triangle', 240, t, 0.03, 0.15 * level, 70);
+  osc(g, g.music, 'sine', 160, t, 0.14, 0.56 * level, 40);
+  osc(g, g.music, 'triangle', 270, t, 0.03, 0.17 * level, 65);
 }
 
 function dcSnare(g: Graph, t: number, level: number): void {
-  osc(g, g.music, 'triangle', 210, t, 0.07, 0.18 * level, 105);
-  noise(g, g.music, t, 0.12, 0.22 * level, 'bandpass', 1900, 850, 0.9);
-  noise(g, g.music, t, 0.045, 0.11 * level, 'highpass', 4600);
+  osc(g, g.music, 'triangle', 225, t, 0.075, 0.21 * level, 108);
+  noise(g, g.music, t, 0.13, 0.25 * level, 'bandpass', 2100, 880, 0.9);
+  noise(g, g.music, t, 0.045, 0.13 * level, 'highpass', 4700);
 }
 
 function dcHat(g: Graph, t: number, open: boolean, peak: number): void {
-  noise(g, g.music, t, open ? 0.055 : 0.022, peak, 'highpass', open ? 7600 : 8600);
+  noise(g, g.music, t, open ? 0.058 : 0.022, peak, 'highpass', open ? 7400 : 8800);
 }
 
 function dcTom(g: Graph, t: number, f0: number): void {
-  osc(g, g.music, 'triangle', f0, t, 0.1, 0.34, f0 * 0.48);
-  osc(g, g.music, 'square', f0, t, 0.05, 0.08, f0 * 0.5);
+  osc(g, g.music, 'triangle', f0, t, 0.1, 0.36, f0 * 0.46);
+  osc(g, g.music, 'square', f0, t, 0.05, 0.09, f0 * 0.5);
 }
 
-function dcLead(g: Graph, midi: number, t: number, steps: number, partB: boolean): void {
+function dcLead(g: Graph, midi: number, t: number, steps: number, doubleOct: boolean, peak = 0.21): void {
   const dur = steps * DC_STEP;
   const f = midiToHz(midi);
   const o = g.ctx.createOscillator();
   o.setPeriodicWave(g.pulse);
   o.frequency.setValueAtTime(f, t);
 
-  if (steps >= 4) {
+  if (steps >= 3) {
     const lfo = g.ctx.createOscillator();
-    lfo.frequency.value = 6.2;
+    lfo.frequency.value = 6.4;
     const d = g.ctx.createGain();
-    d.gain.value = f * 0.008;
+    d.gain.value = f * 0.009;
     lfo.connect(d);
     d.connect(o.frequency);
     lfo.start(t);
@@ -2620,55 +2698,215 @@ function dcLead(g: Graph, midi: number, t: number, steps: number, partB: boolean
   }
 
   const amp = g.ctx.createGain();
-  const peak = partB ? 0.21 : 0.19;
   amp.gain.setValueAtTime(FLOOR, t);
   amp.gain.exponentialRampToValueAtTime(peak, t + ATTACK);
-  amp.gain.exponentialRampToValueAtTime(peak * 0.62, t + dur * 0.72);
-  amp.gain.exponentialRampToValueAtTime(FLOOR, t + dur * 0.95);
+  amp.gain.exponentialRampToValueAtTime(peak * 0.65, t + dur * 0.72);
+  amp.gain.exponentialRampToValueAtTime(FLOOR, t + dur * 0.96);
   o.connect(amp);
   amp.connect(g.music);
   o.start(t);
   o.stop(t + dur + 0.02);
 
-  // corpo de terminal: square uma oitava abaixo, bem mais baixo
-  osc(g, g.music, 'square', f / 2, t, dur * 0.85, 0.05);
+  if (doubleOct) {
+    osc(g, g.music, 'square', f / 2, t, dur * 0.9, peak * 0.42);
+  } else {
+    osc(g, g.music, 'triangle', f / 2, t, dur * 0.85, 0.06);
+  }
 }
 
 function scheduleDatacenter(g: Graph, step: number, t: number): void {
   const bar = Math.floor(step / STEPS_PER_BAR);
   const s = step % STEPS_PER_BAR;
-  const [root, q] = DC_CHORDS[bar % DC_CHORDS.length] ?? [38, 'm'];
-  const isPartB = bar >= 8;
+  const [root, q] = DC_CHORDS[bar % DC_CHORDS.length] ?? [37, 'm'];
+  const sec = Math.floor(bar / 8); // 0=A, 1=A', 2=B, 3=C
   const isFillBar = bar % 4 === 3;
+  const isBigFill = bar === 27 || bar === 31;
 
-  // 1. Baixo pulsante de servidor em oitavas
-  dcBass(g, root + (DC_BASS_INTERVALS[s] ?? 0), t, s % 4 === 0);
+  // 1. Baixo slap/synth com sotaque de baião 3+3+2
+  const bi = DC_BASS_PATTERN[s] ?? -1;
+  if (bi >= 0) dcBass(g, root + bi, t, s === 0 || s === 6 || s === 12);
 
-  // 2. Arpejo de terminal em square (segundo plano)
+  // 2. Arpejo cristalino rápido (entra em força em A', B e C)
   const arpOffsets = DC_ARP_PATTERNS[q];
-  dcArp(g, root + 24 + (arpOffsets[s % arpOffsets.length] ?? 0), t, isPartB ? 0.045 : 0.038);
-
-  // 3. Bip de LED ocasional, fora do caminho da melodia
-  if ((bar % 4 === 1 && s === 6) || (bar % 4 === 3 && s === 10)) {
-    dcLed(g, root + 48, t);
+  if (sec >= 1 || s % 2 === 0) {
+    dcArp(g, root + 24 + (arpOffsets[s % arpOffsets.length] ?? 0), t, sec === 3 ? 0.05 : 0.036);
   }
 
-  // 4. Bateria eletrônica simples + virada a cada 4 compassos
-  if (isFillBar && s >= 12) {
-    if (s === 12) dcSnare(g, t, 0.9);
-    dcTom(g, t, DC_FILL_TOMS[s - 12] ?? 145);
+  // 3. Bateria enérgica (baião + rock 4/4 + ghost notes no clímax)
+  if (isFillBar && s >= (isBigFill ? 10 : 12)) {
+    if (s === 10 || s === 12) dcSnare(g, t, 0.95);
+    dcTom(g, t, DC_FILL_TOMS[(s - 12 + 4) % 4] ?? 155);
   } else {
-    if (s === 0 || s === 4 || s === 8 || s === 12) dcKick(g, t, 1.0);
+    if (s === 0 || s === 3 || s === 6 || s === 8 || (sec === 3 && s === 14)) dcKick(g, t, s % 8 === 0 ? 1.0 : 0.82);
     if (s === 4 || s === 12) dcSnare(g, t, 1.0);
+    else if (sec === 3 && (s === 11 || s === 15)) dcSnare(g, t, 0.35);
 
-    if (s % 4 === 2) dcHat(g, t, true, 0.065);
-    else if (s % 2 === 0) dcHat(g, t, false, 0.036);
-    else if (isPartB) dcHat(g, t, false, 0.02);
+    if (s % 4 === 2) dcHat(g, t, true, sec >= 2 ? 0.072 : 0.06);
+    else if (s % 2 === 0) dcHat(g, t, false, 0.038);
+    else if (sec >= 1) dcHat(g, t, false, 0.022);
   }
 
-  // 5. Melodia em pulso 25%
+  // 4. Melodia principal em pulso 25% (dobrada em oitava em C)
   const note = DC_MELODY[step];
-  if (note) dcLead(g, note[0], t, note[1], isPartB);
+  if (note) dcLead(g, note[0], t, note[1], sec === 3, sec === 2 ? 0.22 : 0.2);
+
+  // 5. Contra-melodia em terças/sextas na seção A' (cc. 9–16)
+  if (sec === 1) {
+    const cn = DC_COUNTER[step - STEPS_PER_BAR * 8];
+    if (cn) osc(g, g.music, 'triangle', midiToHz(cn[0]), t, cn[1] * DC_STEP * 0.9, 0.11);
+  }
+}
+
+/* ----------------------------------------------------------------------------
+ * Faixa "Overclock do Muse" — Fá menor / Frígio Dominante, 168 BPM, 16 compassos.
+ * Boss Fight frenética:
+ *  - cc. 1–4:   intro cromática tensa com alarme digital.
+ *  - cc. 5–12:  duelo frenético lead (pulse 25%) vs resposta grave (sawtooth).
+ *  - cc. 13–16: subida de tensão harmônica preparando o loop explosivo!
+ * ------------------------------------------------------------------------- */
+
+const MB_BPM = 168;
+const MB_STEP = 60 / MB_BPM / 4;
+const MB_BARS = 16;
+const MB_LOOP_STEPS = STEPS_PER_BAR * MB_BARS;
+
+type MbQuality = 'm' | 'M' | '7';
+
+/** Fm(41), Gb(42), C7(36), Db(37), Bbm(46), Eb(39) */
+const MB_CHORDS: readonly (readonly [root: number, q: MbQuality])[] = [
+  // Intro (cc. 1–4)
+  [41, 'm'], [42, 'M'], [41, 'm'], [36, '7'],
+  // Duelo A (cc. 5–8)
+  [41, 'm'], [42, 'M'], [36, '7'], [41, 'm'],
+  // Duelo B (cc. 9–12)
+  [46, 'm'], [39, 'M'], [37, 'M'], [36, '7'],
+  // Clímax / subida (cc. 13–16)
+  [41, 'm'], [42, 'M'], [46, 'm'], [36, '7'],
+];
+
+const MB_MELODY_BARS: readonly (readonly Note[])[] = [
+  // Intro cromática tensa (cc. 1–4)
+  [[77, 2], [78, 2], [77, 2], [76, 2], [77, 4], [72, 2], [77, 2]],
+  [[78, 2], [82, 2], [85, 4], [84, 2], [82, 2], [78, 4]],
+  [[77, 2], [78, 2], [80, 2], [84, 2], [82, 4], [80, 2], [77, 2]],
+  [[76, 1], [79, 1], [82, 2], [84, 3], [82, 1], [79, 2], [76, 2], [72, 4]],
+  // Duelo frenético lead vs resposta (cc. 5–12)
+  [[89, 2], [84, 1], [89, 1], [90, 2], [89, 2], [88, 2], [84, 2], [80, 2], [84, 2]],
+  [[90, 2], [89, 1], [85, 1], [82, 2], [85, 2], [90, 4], [85, 2], [82, 2]],
+  [[84, 1], [88, 1], [91, 2], [90, 2], [88, 2], [84, 2], [79, 2], [76, 2], [84, 2]],
+  [[89, 3], [88, 1], [85, 2], [84, 2], [80, 2], [77, 2], [84, 2], [89, 2]],
+  [[89, 2], [85, 2], [82, 2], [85, 2], [89, 3], [90, 1], [89, 2], [85, 2]],
+  [[87, 2], [82, 2], [79, 2], [82, 2], [87, 4], [85, 2], [82, 2]],
+  [[85, 2], [80, 2], [77, 2], [80, 2], [85, 2], [84, 2], [82, 2], [80, 2]],
+  [[84, 2], [88, 2], [91, 2], [94, 2], [91, 4], [88, 2], [84, 2]],
+  // Subida de tensão (cc. 13–16)
+  [[77, 1], [80, 1], [84, 2], [89, 2], [84, 2], [78, 1], [82, 1], [85, 2], [90, 4]],
+  [[78, 1], [82, 1], [85, 2], [90, 2], [94, 2], [90, 4], [85, 2], [82, 2]],
+  [[82, 1], [85, 1], [89, 2], [94, 2], [92, 2], [90, 2], [89, 2], [85, 2], [82, 2]],
+  [[88, 2], [91, 2], [96, 4], [91, 2], [88, 2], [84, 2], [79, 1], [76, 1]],
+];
+
+const MB_BASS_GALLOP: readonly number[] = [
+  0, 0, 12, 0, 7, 0, 12, 0,
+  0, 0, 12, 0, 1, 7, 12, 7,
+];
+
+const MB_ARP_PATTERNS: Record<MbQuality, readonly number[]> = {
+  m: [0, 3, 7, 12, 7, 3, 12, 7],
+  M: [0, 4, 7, 12, 7, 4, 12, 7],
+  '7': [0, 4, 7, 10, 12, 10, 7, 4],
+};
+
+const MB_MELODY: (Note | undefined)[] = new Array<Note | undefined>(MB_LOOP_STEPS).fill(undefined);
+{
+  let pos = 0;
+  for (const bar of MB_MELODY_BARS) {
+    for (const [midi, steps] of bar) {
+      if (midi > 0) MB_MELODY[pos] = [midi, steps];
+      pos += steps;
+    }
+  }
+}
+
+function mbBass(g: Graph, midi: number, t: number, accent: boolean): void {
+  const f = midiToHz(midi);
+  const dur = MB_STEP * 0.85;
+  osc(g, g.music, 'triangle', f, t, dur, accent ? 0.46 : 0.36);
+  const o = g.ctx.createOscillator();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(f, t);
+  const lp = g.ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.Q.value = 3.8;
+  lp.frequency.setValueAtTime(accent ? 1900 : 1200, t);
+  lp.frequency.exponentialRampToValueAtTime(190, t + dur);
+  const amp = g.ctx.createGain();
+  envelope(amp, t, accent ? 0.22 : 0.14, dur);
+  o.connect(lp);
+  lp.connect(amp);
+  amp.connect(g.music);
+  o.start(t);
+  o.stop(t + dur + 0.02);
+}
+
+function mbAnswer(g: Graph, midi: number, t: number): void {
+  const f = midiToHz(midi);
+  const dur = MB_STEP * 1.4;
+  const o = g.ctx.createOscillator();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(f, t);
+  const lp = g.ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(2200, t);
+  lp.frequency.exponentialRampToValueAtTime(520, t + dur);
+  const amp = g.ctx.createGain();
+  envelope(amp, t, 0.12, dur);
+  o.connect(lp);
+  lp.connect(amp);
+  amp.connect(g.music);
+  o.start(t);
+  o.stop(t + dur + 0.02);
+}
+
+function scheduleMuseBoss(g: Graph, step: number, t: number): void {
+  const bar = Math.floor(step / STEPS_PER_BAR);
+  const s = step % STEPS_PER_BAR;
+  const [root, q] = MB_CHORDS[bar % MB_CHORDS.length] ?? [41, 'm'];
+  const isIntro = bar < 4;
+  const isFill = bar % 4 === 3;
+
+  // 1. Baixo galopante agressivo
+  mbBass(g, root + (MB_BASS_GALLOP[s] ?? 0), t, s % 4 === 0 || s === 12);
+
+  // 2. Arpejo rápido de tensão
+  const arp = MB_ARP_PATTERNS[q];
+  osc(g, g.music, 'square', midiToHz(root + 24 + (arp[s % arp.length] ?? 0)), t, MB_STEP * 0.5, isIntro ? 0.046 : 0.036);
+
+  // 3. Resposta grave em sawtooth durante o duelo (cc. 5–12)
+  if (bar >= 4 && bar < 12 && (s === 6 || s === 14)) {
+    mbAnswer(g, root + 24 + (q === 'm' ? 3 : 4), t);
+  }
+
+  // 4. Alarme agudo na intro (cc. 1–4)
+  if (isIntro && (s === 0 || s === 8)) {
+    osc(g, g.music, 'square', midiToHz(root + 48), t, 0.06, 0.055);
+  }
+
+  // 5. Bateria pesada de chefe (bumbo duplo nos impactos + virada a cada 4 compassos)
+  if (isFill && s >= 12) {
+    if (s === 12) dcSnare(g, t, 1.0);
+    dcTom(g, t, DC_FILL_TOMS[s - 12] ?? 150);
+    if (s === 15) noise(g, g.music, t, 0.09, 0.26, 'bandpass', 2600, 900, 1.0);
+  } else {
+    if (s === 0 || s === 2 || s === 6 || s === 8 || s === 10 || s === 14) dcKick(g, t, s % 8 === 0 ? 1.05 : 0.85);
+    if (s === 4 || s === 12) dcSnare(g, t, 1.05);
+    if (s % 2 === 1) dcHat(g, t, s % 4 === 3, 0.055);
+    else dcHat(g, t, false, 0.032);
+  }
+
+  // 6. Melodia principal frenética
+  const note = MB_MELODY[step];
+  if (note) dcLead(g, note[0], t, note[1], bar >= 12, 0.22);
 }
 
 interface Track {
@@ -2687,6 +2925,7 @@ const TRACKS: Record<MusicTrack, Track> = {
   bonus: { stepDur: BONUS_STEP, loopSteps: BONUS_LOOP_STEPS, scheduleStep: scheduleBonus },
   space: { stepDur: SPACE_STEP, loopSteps: SPACE_LOOP_STEPS, scheduleStep: scheduleSpace },
   datacenter: { stepDur: DC_STEP, loopSteps: DC_LOOP_STEPS, scheduleStep: scheduleDatacenter },
+  muse_boss: { stepDur: MB_STEP, loopSteps: MB_LOOP_STEPS, scheduleStep: scheduleMuseBoss },
 };
 
 function makeNoise(ctx: AudioContext): AudioBuffer {

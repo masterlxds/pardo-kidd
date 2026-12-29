@@ -19,7 +19,7 @@ registerHooks({
 });
 
 const T = 16;
-const FONTES = ['cactus_water', 'vine_water', 'clay_filter', 'bebedouro'];
+const FONTES = ['cactus_water', 'vine_water', 'clay_filter', 'bebedouro', 'cooler_water'];
 
 /** Simula uma gota já criada até 6 s e devolve o veredito. */
 function simular(lv, mundo, d, getDrop) {
@@ -63,7 +63,7 @@ export function checarGotas(fabrica, rotulo = 'fase') {
       lv = fabrica(); // nível novo por soco: estado limpo
       const src = lv.createEntities().find((e) => e.kind === s.kind && e.x === s.x && e.y === s.y);
       let d;
-      const mundo = { fx() {}, spawn(e) { d = e; }, level: lv };
+      const mundo = { fx() {}, spawn(e) { d = e; }, level: lv, state: { temperature: 0 }, audio: { play() {} } };
       if (!src.onPunch(mundo, dir) || !d) { erros.push(`${rotulo}: ${nome} não gerou gota no soco ${dir}`); continue; }
       veredito(nome, dir, simular(lv, mundo, d));
     }

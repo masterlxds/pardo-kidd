@@ -31,7 +31,9 @@ import {
   createBeacon, createBeamSatellite, createDebris, createHoloSign, createMothership, createPlanet, createSatellite,
   createSolarWind, createStation, createWaterCapsule,
 } from './objects7';
-import { LEVEL8_PLACAS, LEVEL8_PLATFORM_TARGETS, LEVEL8_PROTESTO, LEVEL8_ROWS, LEVEL8_TEMP_ZONES } from './level8';
+import {
+  LEVEL8_MOVERS, LEVEL8_PLACAS, LEVEL8_PLATFORM_TARGETS, LEVEL8_PROTESTO, LEVEL8_ROWS, LEVEL8_TEMP_ZONES,
+} from './level8';
 import { createDatacenterEnemy } from './enemies8';
 import {
   createApiKey, createCheckpointTerminal, createCooler, createFibraEmissor, createMuseGoal,
@@ -76,6 +78,8 @@ export interface LevelDef {
   tileChars: Record<string, TileId>;
   /** caracteres de BlockItem que soltam gota (em vez de moeda) */
   dropBlockChars: string;
+  /** sprite opcional específico para tiles BlockItem que soltam gota (sem alterar outras fases) */
+  waterBlockSprite?: SpriteName;
   /** caractere → sprite de decoração (base na base da célula, alinhado à esquerda) */
   decor: Record<string, SpriteName>;
   /** caracteres de decoração centralizados horizontalmente na célula */
@@ -319,7 +323,10 @@ export function buildLevel(def: LevelDef): Level {
             else sp.draw(ctx, 'tile_water', Math.floor(time * 3 + (tx + ty) * 0.5) & 1, px, py);
             continue;
           }
-          const name = def.tileSprites[t];
+          const name =
+            t === Tile.BlockItem && def.waterBlockSprite && waterBlocks.has(ty * cols + tx)
+              ? def.waterBlockSprite
+              : def.tileSprites[t];
           if (!name) continue;
           const f = t === Tile.Rock && rockFrame
             ? rockFrame[ty * cols + tx] ?? 0
@@ -690,13 +697,14 @@ export function createLevel8(): Level {
     datacenter: true,
     tempZones: LEVEL8_TEMP_ZONES,
     rows: LEVEL8_ROWS,
-    movers: {},
+    movers: LEVEL8_MOVERS,
     tileChars: {
       '=': Tile.GroundTop, '#': Tile.Ground, '^': Tile.Spike,
-      'B': Tile.Block, 'T': Tile.BlockItem, '-': Tile.OneWay,
+      'B': Tile.Block, 'T': Tile.BlockItem, 'W': Tile.BlockItem, '-': Tile.OneWay,
       'F': Tile.Firewall, 'H': Tile.HotRack, 'R': Tile.ColdRack,
     },
-    dropBlockChars: '',
+    dropBlockChars: 'W',
+    waterBlockSprite: 'tile_dc_water_block',
     decor: {},
     tileSprites: {
       [Tile.GroundTop]: 'tile_dc_top', [Tile.Ground]: 'tile_dc_ground',
@@ -705,11 +713,11 @@ export function createLevel8(): Level {
       [Tile.Firewall]: 'firewall', [Tile.HotRack]: 'tile_rack_quente', [Tile.ColdRack]: 'tile_rack',
     },
     tileVariants: [Tile.GroundTop, Tile.Ground],
-    animatedTiles: [Tile.Firewall, Tile.HotRack, Tile.ColdRack],
+    animatedTiles: [Tile.BlockItem, Tile.Firewall, Tile.HotRack, Tile.ColdRack],
     terrainOutline: '#0d0a1a',
     pitColors: ['#2a1a4a', '#1a1030', '#0d0820'],
     flagColors: ['#c9c1a9', '#4fc65a'],
-    marker(ch, { left, top, cx }) {
+    marker(ch, { left, top, cx, mover }) {
       const foot = top + TILE;
       const col = Math.round(left / TILE);
       switch (ch) {
@@ -720,6 +728,9 @@ export function createLevel8(): Level {
         case 'u': return createDatacenterEnemy('gpu', cx, foot);
         case 'a': return createDatacenterEnemy('agente', cx, foot);
         case 'l': return createDatacenterEnemy('clone', cx, foot);
+        case 'p':
+        case 'E':
+          return createMovingPlatform(left, top, ch === 'p' ? 'x' : 'y', mover.range * TILE, mover.speed, 'platform_bus');
         case 't': {
           const pitCol = LEVEL8_PLATFORM_TARGETS[col] ?? col + 3;
           return createPromptTerminal(left - 2, foot - 28, 'platform', { x: pitCol * TILE, y: 166 });

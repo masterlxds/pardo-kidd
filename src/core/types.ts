@@ -115,6 +115,11 @@ export interface GameState {
   apiKeysTotal: number;
   /** Fase 8: segundos restantes do modo noturno (terminal `> modo noturno`) */
   darkTime: number;
+  /** Fase 8: estado do chefe Muse na arena do Reservatório */
+  bossActive: boolean;
+  bossHp: number;
+  bossMaxHp: number;
+  bossDefeated: boolean;
   /** true após digitar a combinação secreta na tela de título (libera acesso ao seletor de fases) */
   levelSelectUnlocked: boolean;
   /** índice (0..LEVEL_SELECT_ENTRIES.length-1) atualmente destacado no seletor de fases */
@@ -125,7 +130,7 @@ export type Difficulty = 'normal' | 'amaro';
 
 /** Tema visual/sonoro de uma fase. */
 export type LevelTheme = 'sertao' | 'amazonia' | 'bahia' | 'rio' | 'uber' | 'sampa' | 'space' | 'datacenter';
-export type MusicTrack = LevelTheme | 'bonus';
+export type MusicTrack = LevelTheme | 'bonus' | 'muse_boss';
 
 export type SfxName =
   | 'jump' | 'punch' | 'hit' | 'break' | 'coin' | 'water' | 'hurt' | 'die'
@@ -175,7 +180,9 @@ export type SfxName =
   /** alarme + vapor do superaquecimento */ | 'thermal_throttle'
   /** jato de ar frio do cooler */ | 'cooler_burst'
   /** bolha de chat estourando */ | 'chat_pop'
-  /** sirene curta do Muse na cutscene final */ | 'muse_alarm';
+  /** sirene curta do Muse na cutscene final */ | 'muse_alarm'
+  /** impacto encorpado ao socar o chefe Muse */ | 'boss_hit'
+  /** estrondo sísmico do salto do chefe Muse */ | 'boss_slam';
 
 export interface AudioApi {
   /** Chamar no primeiro gesto do usuário (cria/resume o AudioContext). Idempotente. */
@@ -338,6 +345,10 @@ export interface World {
   addRibbon(): void;
   /** +1 Chave de API (state.apiKeys). */
   addApiKey(): void;
+  /** Fase 8: trava horizontalmente a câmera na arena do chefe (null = libera). */
+  lockBossCamera?(camX: number | null): void;
+  /** Fase 8: avanço opcional da cutscene pós-chefe quando o jogador aperta confirm/jump/punch. */
+  cutsceneSkip?: number;
 }
 
 export interface Background {

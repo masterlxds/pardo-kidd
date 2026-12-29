@@ -80,6 +80,10 @@ const NO_CULL_KINDS: ReadonlySet<string> = new Set([
   'mothership',
   'solar_wind',
   'eeiq_station',
+  'muse_boss',
+  'muse_goal',
+  'boss_token',
+  'boss_wave',
 ]);
 /** Fase 5: x de tela em que a rolagem para com o desembarque (`uber_goal`) à vista. */
 const UBER_GOAL_SCREEN_X = 150;
@@ -178,6 +182,10 @@ export class GameWorld implements World {
   private collectedApiKeys = new Set<number>();
   /** temporizador do bipe de alerta térmico (Fase 8) */
   private thermalWarnT = 0;
+  /** Fase 8: travamento horizontal da câmera na arena do chefe Muse */
+  private bossCamX: number | null = null;
+  /** Fase 8: contador de avanço de falas na cutscene pós-chefe */
+  cutsceneSkip = 0;
   private lastPunchId = -1;
   private punchedEntities = new Set<Entity>();
   /** o soco atual (punchId) já acertou um tile: no máximo um tile por soco, mesmo com a caixa ativa por vários quadros */
@@ -230,6 +238,10 @@ export class GameWorld implements World {
       apiKeys: 0,
       apiKeysTotal: 0,
       darkTime: 0,
+      bossActive: false,
+      bossHp: 0,
+      bossMaxHp: 0,
+      bossDefeated: false,
       difficulty: 'normal',
       bonus: {
         active: false,
@@ -390,11 +402,12 @@ export class GameWorld implements World {
       return;
     }
     if (goal && goal.kind === 'muse_goal') {
-      // Reservatório (Fase 8): o Pardo pega o copo e para entre o tanque e o Muse, olhando para ele;
+      // Reservatório (Fase 8): após derrotar o Muse, o Pardo pega o copo e para entre o tanque e o Muse;
       // a cutscene (falas + gole) é sincronizada entre objects8 e o item 'cup' do player
-      this.player.startDrink(goal.x + goal.w + 6, 'cup', 1);
+      this.cutsceneSkip = 0;
+      this.player.startDrink(goal.x + goal.w + 2, 'cup', 1);
       this.audio.stopMusic();
-      this.audio.play('muse_alarm');
+      this.audio.play('deliver');
       this.setScene('winning');
       return;
     }
@@ -447,6 +460,10 @@ export class GameWorld implements World {
     });
     if (best >= 0) this.collectedApiKeys.add(best);
     this.state.apiKeys = this.collectedApiKeys.size;
+  }
+
+  lockBossCamera(camX: number | null): void {
+    this.bossCamX = camX;
   }
 
   private setDifficulty(d: Difficulty): void {
@@ -577,6 +594,12 @@ export class GameWorld implements World {
     this.collectedApiKeys.clear(); // idem Chaves de API
     st.temperature = 20;
     st.darkTime = 0;
+    st.bossActive = false;
+    st.bossHp = 0;
+    st.bossMaxHp = 0;
+    st.bossDefeated = false;
+    this.bossCamX = null;
+    this.cutsceneSkip = 0;
     this.respawnAt(this.level.playerSpawn.x, this.level.playerSpawn.y);
     this.syncSpaceBodyClass();
   }
@@ -622,6 +645,12 @@ export class GameWorld implements World {
     this.state.air = this.state.maxAir;
     this.state.temperature = 20; // Fase 8: renasce resfriado
     this.state.darkTime = 0;
+    this.state.bossActive = false;
+    this.state.bossHp = 0;
+    this.state.bossMaxHp = 0;
+    this.state.bossDefeated = false;
+    this.bossCamX = null;
+    this.cutsceneSkip = 0;
     this.thermalWarnT = 0;
     this.lastCountdown = 0;
     this.particles.length = 0;
@@ -873,6 +902,7 @@ export class GameWorld implements World {
             this.setScene('playing');
             if (this.level.autoscroll) this.syncRideMusic();
             else if (this.level.space) this.syncSpaceMusic();
+            else if (this.level.datacenter && st.bossActive) this.audio.startMusic('muse_boss');
             else this.audio.startMusic(this.level.theme);
           }
         }
@@ -902,6 +932,13 @@ export class GameWorld implements World {
 
       case 'winning':
         this.time += dt;
+        if (
+          this.level.datacenter &&
+          st.sceneTime >= 1.0 &&
+          (input.pressed('confirm') || input.pressed('jump') || input.pressed('punch'))
+        ) {
+          this.cutsceneSkip++;
+        }
         this.updateEntities(dt);
         this.player.update(dt, this, input);
         this.updateParticles(dt);
@@ -1336,6 +1373,14 @@ export class GameWorld implements World {
     }
     if (this.level.space) {
       c.y = 0;
+      this.clampCamera();
+      this.updateShake(dt);
+      return;
+    }
+    if (this.bossCamX !== null) {
+      c.x += (this.bossCamX - c.x) * Math.min(1, dt * 8);
+      if (Math.abs(c.x - this.bossCamX) < 0.5) c.x = this.bossCamX;
+      c.y = this.level.heightPx - VIEW_H;
       this.clampCamera();
       this.updateShake(dt);
       return;

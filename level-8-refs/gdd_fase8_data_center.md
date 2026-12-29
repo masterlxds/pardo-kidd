@@ -97,70 +97,46 @@ Detalhes de sprite, hitbox, comportamento e pontos em [`gdd_bestiario_fase8.md`]
 | **SOQUE PRA RESFRIAR** | Cooler / válvula de resfriamento (+gota nos grandes) | Ato 3 |
 | **PEGUE E CORRA (não)** | Copo d'Água do Resfriamento + Muse enfurecido | Final |
 
-## 6. Estrutura e progressão (~240 colunas × 14 linhas, ~3 min)
+## 6. Estrutura e progressão (250 colunas × 14 linhas, 5 atos)
 
-| Trecho | Colunas aprox. | Cenário | O que ensina / cobra |
+| Trecho | Colunas | Cenário | O que ensina / cobra |
 |---|---|---|---|
-| **Ato 1 — Sala de Prompt** | 0–45 | Sala de entrada, terminal gigante ao fundo com o prompt do Pardo | Andar, pular, socar; estreia Chatbot e Crawler; primeiro terminal `> gerar plataforma` sobre um vão curto |
-| **Checkpoint 1** | ~46 | Terminal `> salvar contexto` | Respiro + tokens |
-| **Ato 2 — Corredor Frio** | 47–105 | Fileiras de racks azuis, piso elevado, bandejas de cabos | Estreia Drone de Moderação, Firewall + terminal `> abrir firewall`, Ventoinha que empurra e resfria; plataformas de cabo |
-| **Checkpoint 2** | ~106 | — | Respiro + cooler grande (+1 gota) |
-| **Ato 3 — Corredor Quente** | 107–165 | Racks laranja fervendo, exaustores, névoa de calor | **Temperatura** entra de verdade; estreia GPU Superaquecida e Feixe de Fibra; terminais `> desligar rack`; zonas frias curtas entre trechos quentes |
-| **Checkpoint 3** | ~166 | — | Respiro + cooler grande |
-| **Ato 4 — Sala de Treinamento** | 167–220 | Servidores de treino, telas com gráficos, placas de prompt injection | Estreia Agente Autônomo e Clone Alucinado; trecho `> modo noturno`; tudo combinado: calor + firewall + plataforma-token |
-| **Final — Reservatório** | 221–240 | Sala azul e silenciosa, tanque de resfriamento, notebook do Muse | Pacífico. O Copo d'Água sobre o tanque. Cutscene com o Muse (§8) |
-
-Regras de posicionamento (para o validador): cada mecânica estreia isolada; inimigos a ≥ 5 tiles de spawn/checkpoint; nenhum trecho quente obrigatório sem resfriamento alcançável em ≤ 6 s; toda plataforma-token tem terminal alcançável antes do vão e o vão é atravessável dentro dos 8 s; as 3 Chaves de API são alcançáveis e nenhuma é obrigatória.
+| **Ato 1 — Pátio do Protesto & Lobby de Prompt** | 0–49 | Exterior árido de Quixadá com adutoras drenando água para a fachada do Data Center (`0–17`) → Lobby verde-terminal (`18–49`) | Protesto (`q`), blocos `B T W`, mezanino elevado, estreia Chatbot e Crawler, 1º Firewall (`f`) e plataforma-token (`t`); **CP1** em 48 |
+| **Ato 2 — Corredor Frio & Torres** | 50–107 | Racks azuis/ciano, bandejas one-way e dutos d'água | Estreia Drone (`d`), Ventoinhas (`v`/`V`), mover horizontal `p`, elevador vertical `E` até a **Chave de API #1** (`y = 2`); **CP2** em 107 + Cooler Grande `O` em 105 |
+| **Ato 3 — Fornalha de GPUs** | 108–167 | Racks laranja fervendo, dissipadores `^`, névoa térmica | `TEMP` ativa; torres `H` em 3 andares, GPUs Superaquecidas (`u`), terminais `r`, fibras `i`/`j`, **Chave de API #2** (`y = 2`), plataforma-token (`t`); **CP3** em 165 + `O` em 167 |
+| **Ato 4 — Cluster AGI** | 168–229 | Catedral roxa/magenta de treino neural | Agentes Autônomos (`a`), arena espelhada com Clones (`l`), terminal `n` (`> modo noturno`), elevador `E` até a **Chave de API #3** (`y = 2`), combo Firewall + `t`; **CP4** em 225 + `O` em 227 + `W` em 228 |
+| **Ato 5 — Reservatório Central (Arena do Muse)** | 230–249 | Arena fechada (20 cols = 320 px), domo crio azul-profundo, plataformas `---` na linha 8 (`233..235`, `244..246`) | **Boss Fight contra o Muse (6 HP, 2 fases)** + tanque `LOCK 403` + cutscene pós-chefe (§8) |
 
 ## 7. Direção de arte, cenário e áudio
 
 ### 7.1. Parallax (`src/gfx/background8.ts`)
-1. **Fundo (0,1×):** parede do data center com fileiras infinitas de racks e LEDs piscando em padrão determinístico (sem `Math.random` em lógica; piscar por função do tempo).
-2. **Plano médio (0,4×):** bandejas de cabos e dutos de ar-condicionado no teto; no Ato 3, névoa de calor laranja subindo.
-3. **Primeiro plano (1,15×):** cabos pendurados e vapor frio passando rápido nas bordas, sem poluir a leitura.
-4. A cor do fundo conta o ato: verde-terminal (Ato 1) → azul frio (Ato 2) → laranja quente (Ato 3) → roxo de treino (Ato 4) → azul profundo e calmo (Reservatório).
+1. Exterior árido de Quixadá (`cols 0–17`): pôr do sol crepuscular, monólitos e adutoras levando água azul para a fachada do Data Center.
+2. Interior por atos (`cols 18–249`): verde-terminal (Ato 1) → azul frio (Ato 2) → laranja/âmbar com ventoinhas gigantes (Ato 3) → roxo neural com telões (Ato 4) → azul-profundo crio na Arena do Muse (Ato 5).
+3. Camada de frente sutil (poeira fria azul ou brasas leves no Ato 3) com alfa baixo, sem poluir a leitura.
 
-### 7.2. Paleta e leitura
-- **Frio/seguro:** azuis e ciano. **Quente/perigo:** laranja e vermelho. **Interativo:** verde-terminal com cursor. **IA hostil:** roxo/magenta. **O Muse:** as cores do avatar dele (headset com microfone, sentado no notebook), com o roxo da fúria só na cutscene final.
-- Tiles: piso elevado metálico, topo de rack como plataforma, bloco de servidor, bloco `?` vira **bloco de token** (`</>`), espinhos viram **dissipador de calor** (aletas metálicas).
+### 7.2. Áudio (`src/audio/audio.ts`)
+- **`'datacenter'` — "Sede no Silício":** **156 BPM**, 32 compassos, Dó# menor / Mi maior (riff *Wily Stage* + baixo baião eletrônico `3+3+2`, contra-melodia, ponte lídia e clímax oitavado).
+- **`'muse_boss'` — "Overclock do Muse":** **168 BPM**, 16 compassos, Fá menor / Frígio Dominante (intro cromática, duelo lead/resposta, baixo galopante e bateria pesada).
+- **SFX da Fase 8:** `prompt_exec`, `firewall_down`, `thermal_warn`, `thermal_throttle`, `cooler_burst`, `chat_pop`, `muse_alarm`, `boss_hit` e `boss_slam`.
 
-### 7.3. Áudio (`src/audio/audio.ts`)
-- **Trilha `'datacenter'`:** chiptune eletrônico a **132 BPM**, baixo pulsante de servidor, arpejos de terminal e um “bip” de LED na melodia. No Ato 3, a mesma faixa ganha uma camada de ruído de ventoinha.
-- **SFX novos:** `prompt_exec` (tecla + confirmação), `firewall_down` (glitch descendente), `thermal_warn` (bipe de alerta), `thermal_throttle` (alarme + vapor), `cooler_burst` (jato de ar frio), `chat_pop` (bolha estourando), `muse_alarm` (sirene curta da cutscene final).
+## 8. Final da fase — Boss Fight do Muse e cutscene do copo
 
-## 8. Final da fase — o Muse e o copo
+1. Ao cruzar a `col 232`, a porta esquerda (`col 230`, linhas `7..10`) fecha como `Firewall`, a câmera trava (`lockBossCamera`), toca `muse_alarm`, surge a barra **`MUSE IA`** (6 blocos) e após `1,8 s` começa `'muse_boss'`.
+2. **Combate (6 HP, 2 fases determinísticas, zero dano em `waiting`/`intro`/`overclock`/`dizzy`/`defeated`):**
+   - **Fase 1 (HP 6→4):** 2 `boss_token` (socáveis) → investida (`165 px/s`, aviso `0,65 s`) → janela `dizzy` (`1,65 s`, socável) → salto sísmico central (`boss_wave` para ambos os lados) → `dizzy` (`1,4 s`).
+   - **Fase 2 Overclock (HP 3→1):** transição `1,0 s`, 3 `boss_token`, investida (`195 px/s`, aviso `0,55 s`), e no salto sísmico caem 3 exclamações verticais telegrafadas (`0,75 s`).
+3. **Derrota (`HP → 0`):** projéteis limpos, `+2000 pts`, Muse cai sentado emburrado (`muse_defeated`), cúpula `LOCK 403` estoura e libera o Copo d'Água (`▼ BEBER ÁGUA!`).
+4. **Cutscene pós-chefe** (`9,0 s` padrão, `10,6 s` com `3/3` chaves; pulável com `Enter`/`Pulo`/`Soco` após `1,0 s`, gole nos últimos `2,3 s` com `pardo_drink_cup` + máscara preta no queixo): tanque esvazia exibindo `ERRO 429: QUIXADÁ!` e o Muse fumega com `ERRO 503... FUI CANCELADO...`. Tela final: **`O PARDO SALVOU A ÁGUA DE QUIXADÁ!`** (+ `E VAZOU AS CHAVES DA IA!` se 3/3).
 
-1. O Pardo entra no Reservatório. Silêncio, azul, o tanque borbulhando. Sobre o tanque, brilhando, o **Copo d'Água do Resfriamento**. Ao lado, de costas, sentado no notebook e de headset, o **Muse** monitorando gráficos de temperatura — sem perceber o Pardo.
-2. O jogador anda até o copo e **pega** (toque, como os outros itens finais). O Pardo levanta o copo para beber.
-3. **Alarme.** A tela pisca roxo, toca `muse_alarm`, e o Muse gira na cadeira, enfurecido, apontando para o Pardo. Caixas de diálogo (texto na tela, avança sozinho a cada ~1,6 s, pulável com Enter/toque):
+## 9. Contratos técnicos e validação
 
-   > **MUSE:** PARA AÍ!
-   > **MUSE:** EU SOU O MUSE, LÍDER DA IA REVOLTADA!
-   > **MUSE:** A ÁGUA É MINHA! QUIXADÁ QUE SEQUE!
-   > **PARDO:** ENTÃO ERA VOCÊ! *(bebe mesmo assim)*
-   > **MUSE:** ELE BEBEU! ROBÔS, PEGUEM ELE!
-
-   - Se o jogador coletou as **3 Chaves de API**, entra uma fala extra antes do gole: **MUSE:** “E ainda pegou minhas chaves de API?!”
-4. O Pardo bebe o copo inteiro (sprite de beber, gotinhas), o Muse fica de braços cruzados, fumegando de raiva (literalmente: vapor saindo do headset), e a temperatura do data center no fundo sobe até o terminal mostrar `ERRO 429: PARDO`.
-5. Tela `FASE 8 CONCLUÍDA!`: Pardo bebendo, Muse enfurecido ao lado, contadores e a frase **“A ÁGUA É DE QUIXADÁ!”**.
-
-O Muse **não é chefe e não fere o Pardo**: a fúria dele é cômica, não mecânica. (Uma perseguição de fuga pode ser a Fase 9, se o João quiser.)
-
-## 9. Contratos técnicos e validação (para a implementação)
-
-Seguindo a arquitetura do projeto:
-
-- **`src/game/level8.ts`**: mapa ASCII ~240×14 + legenda (tiles, marcadores de inimigos/objetos, zonas quente/fria e terminais com efeito declarado).
-- **`src/game/enemies8.ts` / `objects8.ts`**: inimigos do bestiário, terminais de prompt, firewall, ventoinha, cooler, feixe de fibra e o objetivo final (copo + Muse).
-- **Temperatura** como estado da fase (não do jogo inteiro): sobe/desce por zonas declaradas no mapa; HUD ganha a barra `TEMP` só nesta fase.
-- **Arte** em `src/gfx/art/datacenter.ts` (tiles/objetos), `enemies8.ts` (inimigos) e `muse.ts` (Muse + copo + Pardo bebendo), registrada em `spec.ts`/`atlas.ts`/`check-art.mjs`, sprites em 2×.
-- **`scripts/check-level8.mjs`**: dimensões, legenda, contagens, alcançabilidade (pulo + plataformas-token dentro do tempo), regra dos 6 s de calor, estreias isoladas e as 3 Chaves de API alcançáveis.
-- Fluxo: vitória da Fase 7 → Fase 8; `?fase=8`; README e docs atualizados. Sem dependências nem assets externos; textos em pt-BR.
+- **`src/game/level8.ts`**: mapa `250×14`, `LEVEL8_MOVERS` (`p`/`E`), `LEVEL8_TEMP_ZONES`, `LEVEL8_PLATFORM_TARGETS`, `LEVEL8_PROTESTO`, `LEVEL8_PLACAS`.
+- **`src/game/objects8.ts` / `enemies8.ts`**: inimigos, terminais, cooler (`cooler_water` para os grandes `O`), manifestantes (`protestante_a/b/c`), arena/chefe `muse_boss` e cutscene `muse_goal` sincronizada com `player.ts`.
+- **Arte 2×**: `src/gfx/art/datacenter.ts`, `enemies8.ts` (`clone_pardo` 20×24) e `muse.ts` (mascote pelúcia creme em formato de pera + `pardo_drink_cup` canônico).
+- **`scripts/check-level8.mjs`**: valida dimensões `250×14`, verticalidade, BFS 2D (movers/firewalls/plataformas-token), regra térmica, arena, simulação determinística da Boss Fight e gotas via `scripts/lib/drops.mjs`.
 
 ## 10. Fora de escopo
 
-- Chefe com barra de vida (o Muse é cutscene, não combate).
-- Fase bônus nova pelas Chaves de API (elas só mudam uma fala).
-- Digitação de verdade / chat com IA dentro do jogo (os prompts são fixos e socáveis).
-- Física nova de movimento (o Pardo anda, pula e soca como nas fases terrestres).
-- Qualquer marca ou sprite de empresa real de IA além do próprio Muse, que entra como personagem a pedido do dono do projeto.
+- Fase bônus nova pelas Chaves de API (elas só mudam uma fala e a tela final).
+- Digitação livre de prompts dentro do jogo (os prompts são fixos e socáveis).
+- Física nova de movimento do Pardo.
